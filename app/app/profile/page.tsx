@@ -7,6 +7,7 @@ import { DirtyForm, SaveButton } from '@/components/DirtyForm'
 import { proConfigured } from '@/lib/stripe'
 import { SignOutButton } from '@/components/workspace/SignOutButton'
 import { PageIntro } from '@/components/workspace/PageIntro'
+import { ProfileTabs } from '@/components/workspace/ProfileTabs'
 import { PhotoUpload } from '@/components/workspace/PhotoUpload'
 import { schema, withOwnerDb } from '@/lib/db'
 import { VisitorPage } from '@/components/VisitorPage'
@@ -55,6 +56,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
       <PageIntro eyebrow="Account" title="Profile" body="Fill it out once. Each Mode shows only the details you choose." />
+      <ProfileTabs />
       {query.saved && <p role="status" className="flex items-center gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-sm font-bold"><Check size={18} weight="bold" />Profile saved.</p>}
       {query.error && <p role="alert" className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_32%,var(--line))] p-3 text-sm text-[var(--danger)]">{query.error === 'nickname' && query.detail ? query.detail.slice(0, 120) : ERRORS[query.error] ?? 'Please check your details and try again.'}</p>}
 

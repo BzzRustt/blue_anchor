@@ -53,8 +53,8 @@ export default function HomePage() {
           <div className="grid overflow-hidden rounded-[22px] bg-[var(--deep)] text-white sm:rounded-[30px] lg:min-h-[520px] lg:grid-cols-[1.02fr_1fr]">
             <div className="flex flex-col items-start justify-center p-6 sm:p-12 lg:p-16">
               <p className="text-xs font-bold uppercase tracking-[.12em] text-[var(--lime)]">Event networking · Personal QR</p>
-              <h1 className="my-5 text-[clamp(2.9rem,6.2vw,5.9rem)] font-extrabold leading-[.92] tracking-[-.075em]">A tag for every guest.<br /><span className="text-[var(--lime)]">A reason to connect.</span></h1>
-              <p className="max-w-[430px] text-[clamp(1rem,1.4vw,1.15rem)] leading-7 text-[#d6e3d9]">Give each attendee a numbered tag and a short card about what they do and what they are looking for. Anyone can then get their own ScanMe code to keep.</p>
+              <h1 className="my-5 text-[clamp(2.9rem,6.2vw,5.9rem)] font-extrabold leading-[.92] tracking-[-.075em]">Make networking<br /><span className="text-[var(--lime)]">more intentional.</span></h1>
+              <p className="max-w-[430px] text-[clamp(1rem,1.4vw,1.15rem)] leading-7 text-[#d6e3d9]">Give every guest a way to be seen and break the ice ahead of every conversation.</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link className="action-primary" href="/signup">Run an event <ArrowRight size={18} weight="bold" /></Link>
                 <Link className="action-secondary !border-[#557264] !bg-transparent !text-white hover:!bg-[#214436]" href="/how-it-works">See how it works</Link>

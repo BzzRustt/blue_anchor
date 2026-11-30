@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { ArrowLeft, DownloadSimple } from '@phosphor-icons/react/dist/ssr'
+import { DownloadSimple } from '@phosphor-icons/react/dist/ssr'
 import { deleteAccount } from '@/app/app/actions'
 import { PageIntro } from '@/components/workspace/PageIntro'
+import { ProfileTabs } from '@/components/workspace/ProfileTabs'
 import { SignOutButton } from '@/components/workspace/SignOutButton'
 import { signInMethods } from '@/lib/auth-server'
 import { requireOwner } from '@/lib/owner'
@@ -25,8 +26,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid gap-6">
-      <Link href="/app/profile" className="action-quiet w-fit !px-0"><ArrowLeft size={18} />Profile</Link>
       <PageIntro eyebrow="Account" title="Settings" body="Sharing, sign-in, your data and your account." />
+      <ProfileTabs />
       {query.error && <p role="alert" className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_32%,var(--line))] p-3 text-sm text-[var(--danger)]">{ERRORS[query.error] ?? 'Something went wrong. Please try again.'}</p>}
 
       <section className={section}>

@@ -17,7 +17,7 @@ const items = [
 /** "Workspace / Home" in the top bar: the tab is the first path segment after /app. */
 export function WorkspaceCrumb() {
   const pathname = usePathname()
-  const tab = items.find((item) => item.href !== '/app' && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ?? items[0]
+  const tab = items.find((item) => item.href !== '/app' && (pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === '/app/profile' && pathname.startsWith('/app/settings')))) ?? items[0]
   return <p className="text-sm text-[var(--muted)]">Workspace <span aria-hidden="true" className="mx-1.5">/</span> <span className="font-bold text-[var(--ink)]">{tab.label}</span></p>
 }
 
