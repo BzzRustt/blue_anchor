@@ -16,7 +16,7 @@ export function shortCode(): string {
 }
 
 /** Words a nickname can't be, because they are (or may become) pages of their own. */
-const RESERVED = new Set(['app', 'admin', 'api', 'login', 'logout', 'signup', 'signin', 'plans', 'pricing', 'help', 'support', 'settings', 'profile', 'shop', 'events', 'event', 'scanme', 'about', 'terms', 'privacy', 'legal', 'how-it-works', 'reset-password', 'forgot-password', 'null', 'undefined', 'root', 'www', 'mail'])
+const RESERVED = new Set(['app', 'admin', 'api', 'login', 'logout', 'signup', 'signin', 'plans', 'pricing', 'help', 'support', 'settings', 'profile', 'shop', 'events', 'event', 'scanme', 'about', 'terms', 'privacy', 'legal', 'cookies', 'dpa', 'how-it-works', 'reset-password', 'forgot-password', 'null', 'undefined', 'root', 'www', 'mail'])
 
 /** A nickname: 3 to 20 characters, letters, digits, dot and underscore, stored lower-case. Returns the cleaned value or an error. */
 export function checkNickname(raw: string): { ok: true; value: string | null } | { ok: false; reason: string } {

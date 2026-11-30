@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { CalendarCheck, Check, Sparkle, UsersThree } from '@phosphor-icons/react/dist/ssr'
 import { MarketingFooter } from '@/components/MarketingFooter'
 import { MarketingHeader } from '@/components/MarketingHeader'
-import { EVENT_PACKAGES, formatPence } from '@/lib/event-packages'
-import { proConfigured, stripeConfigured } from '@/lib/stripe'
+import { EVENT_PACKAGES, PRO, formatPence, formatUkDeadline, introEligible, introWindow } from '@/lib/pricing'
+import { eventSalesOpen, proSalesOpen } from '@/lib/sales'
 
 export const metadata: Metadata = { title: 'Plans' }
 // Reads payment settings at request time, so the page always agrees with the Profile page.
@@ -13,12 +13,15 @@ export const dynamic = 'force-dynamic'
 // Pro is shown as a price only when Pro checkout is switched on (same switch as the Profile page).
 const plans = (proOn: boolean) => [
   { name: 'Free', price: '£0', unit: 'forever', note: 'One permanent code for everyday sharing.', features: ['Basic, Networking and Incognito Modes', 'Personal inbox with read, archive, report and block', 'Visits, responses and link clicks for the last 7 days', '30 days of response history'] },
-  { name: 'Pro', price: proOn ? '£9' : 'Soon', unit: proOn ? 'per month, cancel any time' : 'not open yet', note: 'For people who share their work.', featured: true, features: ['Everything in Free', 'Creator and Portfolio Modes', 'Unlimited response history'] },
+  { name: 'Pro', price: proOn ? formatPence(PRO.monthlyPence) : 'Soon', unit: proOn ? 'a month, renews until cancelled' : 'not open yet', note: 'For people who share their work.', featured: true, features: ['Everything in Free', 'Creator and Portfolio Modes', 'Unlimited response history'] },
 ]
 
 export default function PlansPage() {
-  const proOn = proConfigured()
-  const paymentsOn = stripeConfigured()
+  // Same switches the server actions enforce, so what this page shows is what can actually be bought.
+  const proOn = proSalesOpen()
+  const paymentsOn = eventSalesOpen()
+  const intro = introWindow()
+  const introOn = proOn && introEligible({ now: new Date(), redeemedAt: null, window: intro })
   return (
     <>
       <MarketingHeader />
@@ -27,6 +30,7 @@ export default function PlansPage() {
           <h1 className="text-5xl font-extrabold leading-none tracking-[-.065em] md:text-7xl">Start free.</h1>
           <p className="mt-4 text-lg text-[var(--muted)]">One account for your personal code and your events. No ads, ever.</p>
           <p className="mt-2 text-sm text-[var(--muted)]">{proOn ? 'Everyone starts on Free. Upgrade to Pro any time from your Profile.' : 'Pro is not open yet. Everyone starts on Free.'}</p>
+          {introOn && intro && <p className="mt-2 text-sm font-semibold text-[var(--ink)]">Introductory price. {formatPence(PRO.introFirstInvoicePence)} for your first month, then {formatPence(PRO.monthlyPence)} a month until cancelled. For new Pro subscribers who sign up by {formatUkDeadline(intro.endsAt)} (UK time).</p>}
           <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-2">
             {plans(proOn).map((plan) => (
               <article key={plan.name} className={`flex flex-col rounded-[20px] border p-7 md:p-8 ${plan.featured ? 'border-[var(--accent)] bg-[var(--accent-soft)] shadow-[var(--shadow)]' : 'border-[var(--line)] bg-[var(--surface-strong)]'}`}>
