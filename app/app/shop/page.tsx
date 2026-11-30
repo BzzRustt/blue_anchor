@@ -82,11 +82,12 @@ export default async function ShopPage() {
   return (
     <div className="grid gap-7">
       <PageIntro eyebrow="Wear or share it" title="Shop" body="Put your permanent code on products people already notice. Every item uses the QR you already own." />
+      <section className="shop-banner"><div><h2>Make your code part of your day.</h2><p>On a jacket, a card or a table. Your permanent QR opens the introduction you choose.</p></div><div className="shop-banner-photo"><Image src="/images/shop/patch-kit.webp" alt="ScanMe patch and transfer kit" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" /></div></section>
       <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {products.map((product) => {
           const on = mine.has(product.key)
           return (
-            <article key={product.key} className="group soft-card flex min-h-[510px] flex-col overflow-hidden">
+            <article key={product.key} className="shop-product group soft-card flex min-h-[510px] flex-col overflow-hidden">
               <div className="relative aspect-[4/3] overflow-hidden bg-[var(--surface-muted)]">
                 <Image
                   src={product.image}
@@ -99,7 +100,7 @@ export default async function ShopPage() {
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="text-xl font-extrabold leading-6">{product.name}</h2>
-                  <span className="shrink-0 text-right text-sm font-extrabold text-[var(--accent-strong)]">{product.price}</span>
+                  <span className="shop-product-price shrink-0 text-right text-sm font-semibold">{product.price}</span>
                 </div>
                 <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{product.body}</p>
                 <p className="mt-2 text-xs font-semibold leading-5 text-[var(--accent-strong)]">{product.note}</p>

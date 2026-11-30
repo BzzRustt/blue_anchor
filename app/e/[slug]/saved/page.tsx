@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { sql } from 'drizzle-orm'
-import { AttendeeNav } from '@/components/AttendeeNav'
 import { EventClosed, EventShell } from '@/components/EventShell'
 import { NetworkNotice } from '@/components/NetworkNotice'
 import { PeopleList, SetUpFirst } from '@/components/PeopleList'
@@ -28,8 +27,8 @@ export default async function SavedPage({ params, searchParams }: { params: Prom
   ])
 
   return (
-    <EventShell eyebrow={ctx.name} title="Saved people">
-      <AttendeeNav slug={slug} active="saved" unread={unread} />
+    <EventShell eyebrow={ctx.name} title="People to follow up with" subtitle="Your private shortlist" navigation={{ slug, active: "saved", unread }}>
+
       <NetworkNotice ok={query.ok} e={query.e} />
       <p className="mb-3 text-sm leading-6 text-[var(--muted)]">Only you can see this list. Save someone from their card.</p>
       <PeopleList slug={slug} from={`/e/${slug}/saved`} people={people} empty="You have not saved anyone yet." questions={ctx.questions} />

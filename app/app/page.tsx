@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { ModeBadge } from '@/components/ui/ModeBadge'
+import { InsightsChart } from '@/components/workspace/InsightsChart'
 import { ChatCircleDots, Eye, Pause, SquaresFour } from '@phosphor-icons/react/dist/ssr'
 import { toggleCode } from '@/app/app/actions'
 import { ConfirmForm } from '@/components/ConfirmForm'
@@ -43,11 +45,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
 
   return (
-    <div className="grid gap-7">
+    <div className="workspace-home grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-[-.05em] sm:text-4xl">{greeting(home.name ?? session.user.name)}</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">Your conversations, all in one place.</p>
+          <h1 className="text-3xl font-extrabold tracking-[-.05em] sm:text-4xl">{view === 'analytics' ? 'Your connections, in focus' : greeting(home.name ?? session.user.name)}</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">{view === 'analytics' ? 'See what brings people in, and what happens next.' : 'Your conversations, all in one place.'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <p className="flex items-center gap-4 text-sm text-[var(--muted)]"><span><strong className="text-xl text-[var(--ink)]">{counts.unread}</strong> unread</span><span aria-hidden="true" className="h-6 w-px bg-[var(--line)]" /><span><strong className="text-xl text-[var(--ink)]">{counts.visits30}</strong> visits (30 days)</span></p>
@@ -55,8 +57,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </header>
 
-      <section aria-labelledby="my-scanme" className="soft-card flex flex-wrap items-center gap-4 p-4 sm:p-5">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><SquaresFour size={24} /></span>
+      <section aria-labelledby="my-scanme" className="sharing-strip soft-card flex flex-wrap items-center gap-4 p-4 sm:p-5">
+        <span data-mode={active?.mode ?? "basic"} className="mode-tile grid h-12 w-12 shrink-0 place-items-center rounded-xl"><SquaresFour size={24} /></span>
         <div className="min-w-0 flex-1">
           <h2 id="my-scanme" className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-[-.03em]">{active ? modeName(active.mode) : 'No'} Mode <span className={code.isLive ? 'status-live' : 'status-draft'}>{code.isLive ? 'Live' : 'Sharing paused'}</span></h2>
           <p className="text-sm text-[var(--muted)]">{active && active.mode in MODE_INFO ? MODE_INFO[active.mode as ModeKey].blurb : 'Pick a Mode to decide what people see.'} Code <strong className="text-[var(--ink)]">{shortCode}</strong>.</p>
@@ -74,14 +76,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <PendingNav>
         <section aria-label="Inbox and analytics" className="grid gap-5">
           <nav aria-label="Home sections" className="flex gap-6 border-b border-[var(--line)]">
-            {([['inbox', 'Personal inbox'], ['analytics', 'Audience insights']] as const).map(([key, label]) => <PendingLink key={key} href={key === 'inbox' ? '/app' : '/app?view=analytics'} current={view === key} className={`-mb-px border-b-2 px-1 pb-3 text-sm font-bold ${view === key ? 'border-[var(--accent)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'}`}>{label}</PendingLink>)}
+            {([['inbox', 'Inbox'], ['analytics', 'Insights']] as const).map(([key, label]) => <PendingLink key={key} href={key === 'inbox' ? '/app' : '/app?view=analytics'} current={view === key} className={`-mb-px border-b-2 px-1 pb-3 text-sm font-bold ${view === key ? 'border-[var(--accent)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'}`}>{label}</PendingLink>)}
           </nav>
           {view === 'inbox' ? (
             <div className="grid gap-4">
-              <p className="text-sm text-[var(--muted)]">Messages and responses through your personal QR only. Click one to read it in full.</p>
-              <InboxControls filter={filter} source={campaigns.some((c) => c.id === source) ? source : ''} counts={{ all: counts.open, unread: counts.unread, archived: counts.archived, blocked: counts.blocked }} sources={campaigns.map((c) => ({ id: c.id, label: `${c.name} · ${modeName(c.mode)}` }))} />
               <PendingRegion className="soft-card overflow-hidden">
-                {items.length === 0 ? <EmptyInbox filter={filter} /> : <InboxList items={items} />}
+                <InboxList key={filter + ':' + source} items={items} empty={<EmptyInbox filter={filter} />} controls={<InboxControls filter={filter} source={campaigns.some((c) => c.id === source) ? source : ''} counts={{ all: counts.open, unread: counts.unread, archived: counts.archived, blocked: counts.blocked }} sources={campaigns.map((c) => ({ id: c.id, label: modeName(c.mode) }))} />} />
               </PendingRegion>
               {since && <p className="text-xs text-[var(--muted)]">The free plan shows responses from the last 30 days.</p>}
             </div>
@@ -107,7 +107,6 @@ function EmptyInbox({ filter }: { filter: InboxFilter }) {
 const MODE_LABEL: Record<string, string> = { basic: 'Basic', networking: 'Networking', incognito: 'Incognito', creator: 'Creator', portfolio: 'Portfolio' }
 
 function Analytics({ data }: { data: Insights }) {
-  const max = Math.max(1, ...data.days.map((day) => day.visits))
   const change = percentChange(data.visits, data.previousVisits)
   const busiest = busiestDay(data.days)
   const overall = rate(data.responses, data.visits)
@@ -125,17 +124,10 @@ function Analytics({ data }: { data: Insights }) {
           {([7, 30] as const).map((r) => <PendingLink key={r} href={`/app?view=analytics&range=${r}`} current={data.range === r} className={`rounded-lg px-4 py-1.5 text-sm font-bold ${data.range === r ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--muted)]'}`}>{r} days</PendingLink>)}
         </nav>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">{tiles.map((tile) => <article key={tile.label} className="soft-card p-3 sm:p-5"><p className="text-xs text-[var(--muted)]">{tile.label}</p><p className="mt-2 text-2xl font-extrabold tracking-[-.04em] sm:text-3xl">{tile.value}</p><p className="mt-2 text-[11px] text-[var(--muted)] sm:text-xs">{tile.note}</p></article>)}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">{tiles.map((tile) => <article key={tile.label} className="insight-metric soft-card p-3 sm:p-5"><p className="text-xs text-[var(--muted)]">{tile.label}</p><p className="mt-2 text-2xl font-extrabold tracking-[-.04em] sm:text-3xl">{tile.value}</p><p className="mt-2 text-[11px] text-[var(--muted)] sm:text-xs">{tile.note}</p></article>)}</div>
       <article className="soft-card p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3"><div><h3 className="text-lg font-extrabold tracking-[-.03em]">Visits and responses</h3><p className="mt-1 text-xs text-[var(--muted)]">Page visits, not confirmed physical scans. Darker part of each bar = days with responses.</p></div><span className="plan-badge">Last {data.range} days</span></div>
-        <div className="mt-6 flex h-52 items-end gap-1 border-b border-[var(--line)] sm:gap-2" role="img" aria-label={`Visits per day: ${data.days.map((d) => `${d.label} ${d.visits}`).join(', ')}`}>
-          {data.days.map((day) => (
-            <div key={day.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2 text-center">
-              <div className="flex h-full w-full items-end"><div className={`w-full rounded-t-md ${day.visits === max && day.visits > 0 ? 'bg-[var(--accent)]' : day.responses > 0 ? 'bg-[var(--accent-strong)] opacity-70' : 'bg-[var(--surface-muted)]'}`} style={{ height: `${Math.max(4, (day.visits / max) * 100)}%` }} title={`${day.label}: ${day.visits} visits, ${day.responses} responses`} /></div>
-              {data.range === 7 && <span className="pb-2 text-xs font-bold text-[var(--muted)]">{day.label}</span>}
-            </div>
-          ))}
-        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-semibold tracking-[-.03em]">Visits &amp; responses</h3><div className="chart-legend"><span><i />Visits</span><span><i className="response-key" />Responses</span></div></div>
+        <InsightsChart days={data.days} />
         {busiest && <p className="mt-4 rounded-xl bg-[var(--accent-soft)] p-3 text-sm"><strong>{busiest.label} was your busiest day</strong> <span className="text-[var(--muted)]">· {busiest.visits} visits · {busiest.responses} responses</span></p>}
       </article>
       <article className="soft-card p-5 sm:p-6">
@@ -143,7 +135,7 @@ function Analytics({ data }: { data: Insights }) {
         {data.modes.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">Visits will show up here once someone opens your page.</p> : (
           <table className="mt-3 w-full text-left text-sm">
             <thead className="text-xs text-[var(--muted)]"><tr><th className="py-2 font-bold">Mode</th><th className="py-2 text-right font-bold">Visits</th><th className="py-2 text-right font-bold">Responses</th><th className="py-2 text-right font-bold">Response rate</th></tr></thead>
-            <tbody>{data.modes.map((m) => <tr key={m.mode} className="border-t border-[var(--line)]"><td className="py-2.5 font-bold">{MODE_LABEL[m.mode] ?? m.mode}</td><td className="py-2.5 text-right tabular-nums">{m.visits}</td><td className="py-2.5 text-right tabular-nums">{m.responses}</td><td className="py-2.5 text-right tabular-nums">{rate(m.responses, m.visits) === null ? '–' : `${rate(m.responses, m.visits)}%`}</td></tr>)}</tbody>
+            <tbody>{data.modes.map((m) => <tr key={m.mode} className="border-t border-[var(--line)]"><td className="py-2.5 font-bold"><ModeBadge mode={m.mode} label={MODE_LABEL[m.mode] ?? m.mode} /></td><td className="py-2.5 text-right tabular-nums">{m.visits}</td><td className="py-2.5 text-right tabular-nums">{m.responses}</td><td className="py-2.5 text-right tabular-nums">{rate(m.responses, m.visits) === null ? '–' : `${rate(m.responses, m.visits)}%`}</td></tr>)}</tbody>
           </table>
         )}
       </article>

@@ -251,16 +251,4 @@ input[type='range'] { accent-color: var(--accent); }
 button.is-busy { opacity: .6; cursor: progress; }
 button.is-busy::after { content: '…'; }
 
-/* Motion from the animated prototype: short, quiet, and off for anyone who asks for reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  main > * { animation: enter 280ms cubic-bezier(.2, .7, .2, 1) both; }
-  main > *:nth-child(2) { animation-delay: 40ms; }
-  main > *:nth-child(3) { animation-delay: 80ms; }
-  main > *:nth-child(n+4) { animation-delay: 120ms; }
-  .soft-card, .action-primary, .action-secondary { transition: transform 180ms cubic-bezier(.2, .7, .2, 1), border-color 140ms, background-color 140ms, box-shadow 180ms; }
-  @media (hover: hover) {
-    a.soft-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-    .action-primary:hover, .action-secondary:hover { transform: translateY(-1px); }
-  }
-}
+/* Shared colour and motion implementation: ui-refresh.css. */

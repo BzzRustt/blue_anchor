@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useRef } from 'react'
 import { CalendarBlank, House, SquaresFour, Storefront, UserCircle } from '@phosphor-icons/react'
 
 // The five tabs from the spec. Old routes (/app/inbox, /app/insights, /app/code, /app/campaigns)
@@ -23,11 +24,30 @@ export function WorkspaceCrumb() {
 
 export function WorkspaceNav({ mobile = false, unread = 0 }: { mobile?: boolean; unread?: number }) {
   const pathname = usePathname()
+  const nav = useRef<HTMLElement>(null)
+  const previous = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!active) return
+    const position = { x: active.offsetLeft, y: active.offsetTop }
+    let animation: Animation | undefined
+    if (previous.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animation = active.querySelector('.workspace-nav-highlight')?.animate?.([
+        { transform: `translate(${previous.current.x - position.x}px,${previous.current.y - position.y}px)` },
+        { transform: 'translate(0,0)' },
+      ], { duration: 280, easing: 'cubic-bezier(.2,.7,.2,1)' })
+    }
+    previous.current = position
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const stop = () => { if (reduced.matches) animation?.cancel() }
+    reduced.addEventListener('change', stop)
+    return () => { animation?.cancel(); reduced.removeEventListener('change', stop) }
+  }, [pathname])
 
   return (
-    <nav aria-label="Workspace" className={mobile ? 'grid grid-cols-5 gap-1 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2' : 'grid gap-1'}>
+    <nav ref={nav} aria-label="Workspace" data-mobile={mobile} className={`workspace-nav ${mobile ? 'grid grid-cols-5 gap-1 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2' : 'grid gap-1'}`}>
       {items.map((item) => {
-        const active = item.href === '/app' ? pathname === '/app' : pathname === item.href || pathname.startsWith(`${item.href}/`)
+        const active = item.href === '/app' ? pathname === '/app' : pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === '/app/profile' && pathname.startsWith('/app/settings'))
         const Icon = item.icon
         const count = item.href === '/app' ? unread : 0
         return (
@@ -36,9 +56,10 @@ export function WorkspaceNav({ mobile = false, unread = 0 }: { mobile?: boolean;
             href={item.href}
             aria-current={active ? 'page' : undefined}
             className={mobile
-              ? `relative grid min-h-[52px] place-items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-bold ${active ? 'bg-[var(--lime)] text-[var(--side-active)]' : 'text-[var(--side-ink)]'}`
-              : `flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-sm ${active ? 'bg-[var(--lime)] font-extrabold text-[var(--side-active)]' : 'font-semibold text-[var(--side-ink)] hover:bg-[var(--side-hover)] hover:text-white'}`}
+              ? `relative grid min-h-[52px] place-items-center gap-0.5 rounded-lg px-1 py-1.5 text-xs font-bold ${active ? 'text-[var(--side-active)]' : 'text-[var(--side-ink)]'}`
+              : `flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-sm ${active ? 'font-extrabold text-[var(--side-active)]' : 'font-semibold text-[var(--side-ink)] hover:bg-[var(--side-hover)] hover:text-white'}`}
           >
+            {active && <span className="workspace-nav-highlight" aria-hidden="true" />}
             <Icon size={mobile ? 21 : 19} weight={active ? 'bold' : 'regular'} />
             <span>{item.label}</span>
             {count > 0 && (

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RouteMotion } from '@/components/ui/RouteMotion'
 import Image from 'next/image'
 import { GearSix } from '@phosphor-icons/react/dist/ssr'
 import { Brand } from '@/components/Brand'
@@ -19,7 +20,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const planLabel = owner?.plan && owner.plan !== 'free' ? 'Pro' : 'Free'
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[236px_1fr]">
+    <div className="workspace-shell min-h-dvh lg:grid lg:grid-cols-[236px_1fr]">
       <aside className="hidden min-h-dvh bg-[var(--side)] px-5 pb-5 pt-8 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-9">
         <Link href="/" className="block w-fit rounded-md" aria-label="ScanMe home"><Brand inverse /></Link>
         <WorkspaceNav unread={unread} />
@@ -33,7 +34,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       </aside>
 
       <div className="min-w-0 pb-28 lg:pb-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--page)_90%,transparent)] px-4 backdrop-blur-xl sm:px-7 lg:h-[68px] lg:px-11">
+        <header className="workspace-top-header sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--page)_90%,transparent)] px-4 backdrop-blur-xl sm:px-7 lg:h-[68px] lg:px-11">
           <Link href="/" className="lg:hidden" aria-label="ScanMe home"><Brand /></Link>
           <span className="hidden lg:block"><WorkspaceCrumb /></span>
           <div className="flex items-center gap-2">
@@ -42,7 +43,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <ThemeToggle />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1180px] p-4 sm:p-7 lg:px-11 lg:py-9">{children}</main>
+        <main className="workspace-main mx-auto"><RouteMotion>{children}</RouteMotion></main>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[var(--side)] shadow-[0_-8px_25px_rgba(26,41,27,.12)] backdrop-blur-xl lg:hidden"><WorkspaceNav mobile unread={unread} /></div>

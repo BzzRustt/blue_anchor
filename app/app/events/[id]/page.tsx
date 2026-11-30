@@ -77,7 +77,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     <div className="grid gap-6">
       <Link href="/app/events" className="action-quiet w-fit !px-0"><ArrowLeft size={18} />Events</Link>
       {/* eslint-disable-next-line @next/next/no-img-element -- already re-encoded and sized by the server */}
-      {event.coverUrl && <img src={event.coverUrl} alt="" width={1280} height={640} className="aspect-[3/1] w-full rounded-[var(--radius)] object-cover" />}
+      {event.coverUrl && <img src={event.coverUrl} alt="" width={1280} height={640} className="event-dashboard-cover" />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="overline">{formatWhen(event.startsAt)}{event.venue ? ` · ${event.venue}` : ''}</p>

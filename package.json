@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test",
+    "prototype:build": "node scripts/build-inspired-prototype.mjs",
     "db:generate": "drizzle-kit generate",
     "stripe:check": "node scripts/stripe-sandbox-check.mjs",
     "db:push": "drizzle-kit push && node scripts/apply-rls.mjs",

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
+import './ui-refresh.css'
 import { DemoBanner } from '@/components/DemoBanner'
 import { Toaster } from '@/components/Toaster'
 

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ModeBadge } from '@/components/ui/ModeBadge'
 import { ArrowRight, Briefcase, Eye, Ghost, Handshake, IdentificationCard, Sparkle } from '@phosphor-icons/react/dist/ssr'
 import { activateMode } from '@/app/app/modes/actions'
 import { ConfirmForm } from '@/components/ConfirmForm'
@@ -55,8 +56,8 @@ export default async function ModesPage({ searchParams }: { searchParams: Promis
           {MODE_KEYS.map((key) => {
             const m = MODE_INFO[key]; const Icon = ICON[key]; const isActive = key === activeKey; const isSel = key === selected
             return (
-              <Link key={key} href={`/app/modes?m=${key}`} scroll={false} aria-current={isSel ? 'true' : undefined} className={`soft-card flex items-center gap-4 p-4 transition hover:border-[var(--accent)] ${isSel ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : ''}`}>
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--surface-muted)] text-[var(--accent)]"><Icon size={24} /></span>
+              <Link key={key} href={`/app/modes?m=${key}`} scroll={false} aria-current={isSel ? 'true' : undefined} data-mode={key} className={`mode-option soft-card flex items-center gap-4 p-4 transition hover:border-[var(--accent)] ${isSel ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : ''}`}>
+                <span className="mode-tile grid h-12 w-12 shrink-0 place-items-center rounded-xl"><Icon size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2"><strong className="text-lg tracking-[-.02em]">{m.name}</strong>{m.pro && <span className="plan-badge !bg-[var(--deep)] !text-[var(--lime)]">Pro</span>}{isActive && <span className="status-live">Live</span>}</span>
                   <span className="block text-sm text-[var(--muted)]">{TAGLINE[key]}</span>
@@ -71,9 +72,9 @@ export default async function ModesPage({ searchParams }: { searchParams: Promis
           </div>
         </section>
 
-        <aside aria-label={`${info.name} visitor preview`} className="grid content-start gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface-strong)] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-extrabold tracking-[-.03em]">Visitor preview</h2><span className="plan-badge">{info.name}</span></div>
-          <div className="max-h-[640px] overflow-y-auto rounded-[var(--radius)] bg-[var(--surface-muted)] p-3 sm:p-4"><VisitorPage mode={selected} config={state.config} owner={state.owner} blocks={blocks} slug={state.code?.slug ?? ''} preview /></div>
+        <aside key={selected} aria-label={`${info.name} visitor preview`} className="mode-preview-card grid content-start gap-3 rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface-strong)] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-extrabold tracking-[-.03em]">Visitor preview</h2><ModeBadge mode={selected} /></div>
+          <div className="mode-preview-scroll max-h-[640px] overflow-y-auto rounded-[var(--radius)] bg-[var(--surface-muted)] p-3 sm:p-4"><VisitorPage mode={selected} config={state.config} owner={state.owner} blocks={blocks} slug={state.code?.slug ?? ''} preview /></div>
           <p className="text-center text-xs text-[var(--muted)]">Preview only. Nothing here is sent or counted.</p>
           <p className="text-xs leading-5 text-[var(--muted)]"><strong className="text-[var(--ink)]">Best for:</strong> {info.bestFor}</p>
           <div className="flex flex-wrap gap-2">

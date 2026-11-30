@@ -6,7 +6,6 @@ import { headers } from 'next/headers'
 import { linkAccount, savePreferences } from '@/app/e/[slug]/actions'
 import { unblockAttendee } from '@/app/e/[slug]/network-actions'
 import { NetworkNotice } from '@/components/NetworkNotice'
-import { AttendeeNav } from '@/components/AttendeeNav'
 import { AttendeeRecoveryForm } from '@/components/AttendeeRecoveryForm'
 import { BadgePlate } from '@/components/BadgePlate'
 import { EventClosed, EventShell } from '@/components/EventShell'
@@ -50,8 +49,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     : false
 
   return (
-    <EventShell eyebrow="Event" cover={cover} title={ctx.name} subtitle={[formatWhen(ctx.startsAt), ctx.venue].filter(Boolean).join(' · ')}>
-      {live && <AttendeeNav slug={slug} active="event" unread={unread} />}
+    <EventShell eyebrow={ctx.name} cover={cover} title={ctx.name} subtitle={[formatWhen(ctx.startsAt), ctx.venue].filter(Boolean).join(' · ')} navigation={live ? { slug, active: "event", unread } : undefined}>
       <div className="grid gap-4">
         <NetworkNotice ok={query.ok} e={query.e} />
         {query.left && <p role="status" className={`${notice} border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]`}>Your card has been removed.</p>}
