@@ -6,11 +6,12 @@ import { redirect } from 'next/navigation'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { checkNickname, imageKind, PHOTO_MAX_BYTES } from '@/lib/profile-rules'
-import { auth } from '@/lib/auth-server'
+import { auth, billingClosedFor } from '@/lib/auth-server'
 import { headers } from 'next/headers'
 import { schema, withOwnerDb } from '@/lib/db'
 import { appBaseUrl } from '@/lib/event-queries'
-import { createBillingPortal, createProCheckout } from '@/lib/stripe'
+import { createBillingPortal, createProCheckout, hasOpenSubscription } from '@/lib/stripe'
+import { proSalesOpen } from '@/lib/sales'
 
 async function owner() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -193,8 +194,10 @@ export async function reportResponse(formData: FormData) {
  * unless the sign-in is recent, so a borrowed open laptop is not enough.
  */
 export async function deleteAccount(formData: FormData) {
-  await owner()
+  const user = await owner()
   if (String(formData.get('confirm') ?? '').trim().toUpperCase() !== 'DELETE') redirect('/app/settings?error=confirm')
+  // Stop billing first and say so clearly if that fails. The same check also runs inside Better Auth's beforeDelete hook, which covers a direct call to /api/auth/delete-user.
+  if (!(await billingClosedFor(user.id))) redirect('/app/settings?error=billing')
   try {
     await auth.api.deleteUser({ headers: await headers(), body: {} })
   } catch (error) {
@@ -207,8 +210,12 @@ export async function deleteAccount(formData: FormData) {
 /** Start Pro through Stripe Checkout. The plan changes only when the signed webhook confirms it. */
 export async function startPro() {
   const user = await owner()
+  if (!proSalesOpen()) redirect('/app/profile?error=payments') // new Pro sales are off (default): checked here, not only in the UI
   const [row] = await withOwnerDb(user.id, (db) => db.select({ customer: schema.users.stripeCustomerId, plan: schema.users.plan }).from(schema.users).where(eq(schema.users.id, user.id)).limit(1))
   if (row?.plan !== 'free') redirect('/app/profile')
+  // Ask Stripe, not just our own plan column: a webhook still in flight, another tab, or a retry after the 2-minute key window must not create a second subscription.
+  const existing = await hasOpenSubscription(user.id, row.customer)
+  if (existing !== false) redirect(existing ? '/app/profile?pro=1' : '/app/profile?error=payments')
   const url = await createProCheckout({ userId: user.id, email: user.email, customerId: row.customer, successUrl: `${appBaseUrl()}/app/profile?pro=1`, cancelUrl: `${appBaseUrl()}/app/profile` })
   redirect(url ?? '/app/profile?error=payments')
 }

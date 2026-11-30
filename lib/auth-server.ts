@@ -2,7 +2,18 @@ import { betterAuth } from 'better-auth/minimal'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { authDb, schema } from '@/lib/db'
 import { emailOTP } from 'better-auth/plugins'
+import { APIError } from 'better-auth/api'
+import { eq } from 'drizzle-orm'
+import { closeStripeBilling } from '@/lib/stripe'
 import { emailConfigured, resetPasswordEmail, signInCodeEmail, sendEmail } from '@/lib/email'
+
+export const BILLING_NOT_CLOSED = 'billing_not_closed'
+
+/** Cancels the account's subscriptions and open Checkouts in Stripe. Safe to repeat. */
+export async function billingClosedFor(userId: string): Promise<boolean> {
+  const [row] = await authDb.select({ customer: schema.users.stripeCustomerId }).from(schema.users).where(eq(schema.users.id, userId)).limit(1)
+  return closeStripeBilling(userId, row?.customer ?? null)
+}
 
 const secret = process.env.BETTER_AUTH_SECRET ?? process.env.SESSION_SECRET
 
@@ -34,7 +45,13 @@ export const auth = betterAuth({
   user: {
     modelName: 'users',
     // Profile > Delete my account. Needs a recent sign-in (Better Auth's fresh-session rule).
-    deleteUser: { enabled: true },
+    // Runs for the app's own action AND for a direct call to /api/auth/delete-user. If Stripe cannot confirm that billing has stopped, the account is kept so the customer can retry.
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        if (!(await billingClosedFor(user.id))) throw new APIError('SERVICE_UNAVAILABLE', { message: BILLING_NOT_CLOSED })
+      },
+    },
     additionalFields: {
       plan: { type: 'string', required: false, input: false },
       handle: { type: 'string', required: false },

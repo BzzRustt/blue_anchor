@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { afterEach, test } from 'node:test'
+import { eventSalesOpen, proSalesOpen } from './sales.ts'
+import { closeStripeBilling, hasOpenSubscription } from './stripe.ts'
+
+const KEYS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRO_PRICE_ID', 'SALES_PRO_ENABLED', 'SALES_EVENTS_ENABLED']
+const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]))
+afterEach(() => { for (const k of KEYS) saved[k] === undefined ? delete process.env[k] : (process.env[k] = saved[k]) })
+const fullConfig = () => Object.assign(process.env, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_PRO_PRICE_ID: 'price_x' })
+
+test('sales are closed by default, even with full payment config', () => {
+  fullConfig()
+  delete process.env.SALES_PRO_ENABLED
+  delete process.env.SALES_EVENTS_ENABLED
+  assert.equal(proSalesOpen(), false)
+  assert.equal(eventSalesOpen(), false)
+})
+
+test('a switch alone does not open sales without payment config', () => {
+  for (const k of ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRO_PRICE_ID']) delete process.env[k]
+  Object.assign(process.env, { SALES_PRO_ENABLED: 'true', SALES_EVENTS_ENABLED: 'true' })
+  assert.equal(proSalesOpen(), false)
+  assert.equal(eventSalesOpen(), false)
+})
+
+test('the switches are independent and need exactly "true"', () => {
+  fullConfig()
+  Object.assign(process.env, { SALES_PRO_ENABLED: 'true', SALES_EVENTS_ENABLED: '1' })
+  assert.equal(proSalesOpen(), true)
+  assert.equal(eventSalesOpen(), false)
+})
+
+// A tiny fake Stripe: routes by method + path, records calls.
+type Call = { method: string; path: string }
+function fakeStripe(routes: Record<string, { status?: number; json?: unknown }>) {
+  const calls: Call[] = []
+  const fetch = async (url: string, init: { method?: string }) => {
+    const path = url.replace('https://api.stripe.com/v1/', '')
+    const method = init.method ?? 'GET'
+    calls.push({ method, path })
+    const hit = Object.entries(routes).find(([k]) => `${method} ${path}`.startsWith(k))?.[1] ?? { status: 404, json: {} }
+    const status = hit.status ?? 200
+    return { ok: status < 300, status, json: async () => hit.json ?? {} }
+  }
+  return { fetch, calls }
+}
+
+test('hasOpenSubscription: null (do not open Checkout) when Stripe cannot be asked', async () => {
+  const s = fakeStripe({ 'GET subscriptions?': { status: 500 } })
+  assert.equal(await hasOpenSubscription('u1', 'cus_1', 'sk_test_x', s.fetch), null)
+})
+
+test('hasOpenSubscription: finds a subscription by user metadata when no customer id is stored yet', async () => {
+  const s = fakeStripe({ 'GET subscriptions/search': { json: { data: [{ id: 'sub_1', status: 'active' }] } } })
+  assert.equal(await hasOpenSubscription('u1', null, 'sk_test_x', s.fetch), true)
+})
+
+test('hasOpenSubscription: ended subscriptions do not block a new one', async () => {
+  const s = fakeStripe({ 'GET subscriptions': { json: { data: [{ id: 'sub_old', status: 'canceled' }] } } })
+  assert.equal(await hasOpenSubscription('u1', 'cus_1', 'sk_test_x', s.fetch), false)
+})
+
+test('closeStripeBilling cancels open subscriptions and expires open Checkouts', async () => {
+  const s = fakeStripe({
+    'GET subscriptions?': { json: { data: [{ id: 'sub_1', status: 'active' }, { id: 'sub_2', status: 'canceled' }] } },
+    'GET subscriptions/search': { json: { data: [{ id: 'sub_1', status: 'active' }] } },
+    'DELETE subscriptions/sub_1': {},
+    'GET checkout/sessions?': { json: { data: [{ id: 'cs_1' }] } },
+    'POST checkout/sessions/cs_1/expire': {},
+  })
+  assert.equal(await closeStripeBilling('u1', 'cus_1', 'sk_test_x', s.fetch), true)
+  assert.deepEqual(s.calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.path}`), ['DELETE subscriptions/sub_1', 'POST checkout/sessions/cs_1/expire'])
+})
+
+test('closeStripeBilling treats an already-gone subscription as done (safe retry)', async () => {
+  const s = fakeStripe({
+    'GET subscriptions?': { json: { data: [{ id: 'sub_1', status: 'active' }] } },
+    'GET subscriptions/search': { json: { data: [] } },
+    'DELETE subscriptions/sub_1': { status: 404 },
+    'GET checkout/sessions?': { json: { data: [] } },
+  })
+  assert.equal(await closeStripeBilling('u1', 'cus_1', 'sk_test_x', s.fetch), true)
+})
+
+test('closeStripeBilling fails (so the account is kept) if a cancel fails or Stripe is unreachable', async () => {
+  const failing = fakeStripe({
+    'GET subscriptions?': { json: { data: [{ id: 'sub_1', status: 'active' }] } },
+    'GET subscriptions/search': { json: { data: [] } },
+    'DELETE subscriptions/sub_1': { status: 500 },
+    'GET checkout/sessions?': { json: { data: [] } },
+  })
+  assert.equal(await closeStripeBilling('u1', 'cus_1', 'sk_test_x', failing.fetch), false)
+  assert.equal(await closeStripeBilling('u1', 'cus_1', 'sk_test_x', fakeStripe({ 'GET subscriptions?': { status: 500 } }).fetch), false)
+})
+
+test('closeStripeBilling: no key and no customer means nothing can be renewing; a customer without a key blocks deletion', async () => {
+  delete process.env.STRIPE_SECRET_KEY
+  assert.equal(await closeStripeBilling('u1', null, undefined), true)
+  assert.equal(await closeStripeBilling('u1', 'cus_1', undefined), false)
+})

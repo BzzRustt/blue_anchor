@@ -22,7 +22,8 @@ import { appBaseUrl } from '@/lib/event-queries'
 import { findPackage } from '@/lib/event-packages'
 import { requireOwner } from '@/lib/owner'
 import { imageKind, PHOTO_MAX_BYTES } from '@/lib/profile-rules'
-import { createCheckoutSession, stripeConfigured } from '@/lib/stripe'
+import { createCheckoutSession } from '@/lib/stripe'
+import { eventSalesOpen } from '@/lib/sales'
 import {
   canAddAttendee,
   canUseRoleLetters,
@@ -448,14 +449,21 @@ export async function startPublish(formData: FormData) {
   const here = `/app/events/${eventId}`
   const pkg = findPackage(String(formData.get('package') ?? ''))
   if (!pkg) return fail(here, 'invalid')
-  if (!stripeConfigured()) return fail(here, 'payments_off')
+  // New paid-event sales are off by default; checked here so a direct form post cannot bypass the UI.
+  if (!eventSalesOpen()) return fail(here, 'payments_off')
 
   const userId = session.user.id
   const purchase = await withOwnerDb(userId, async (db) => {
-    const [event] = await db.select({ id: schema.events.id, name: schema.events.name, status: schema.events.status })
+    const [event] = await db.select({ id: schema.events.id, name: schema.events.name, status: schema.events.status, capacity: schema.events.capacity })
       .from(schema.events).where(and(eq(schema.events.id, eventId), eq(schema.events.userId, userId))).limit(1)
     // Published events can buy a bigger package (capacity upgrade); confirmation keeps the larger capacity.
     if (!event || event.status === 'cancelled') return null
+    // The page only offers bigger packages; enforce it here too. Upgrades currently charge the full higher tier (policy pending).
+    if (event.status === 'published' && event.capacity !== null && pkg.capacity <= event.capacity) return 'not_bigger' as const
+    // One open purchase per event and package: a double click or second tab reuses it instead of piling up pending rows.
+    const [open] = await db.select({ id: schema.eventPurchases.id }).from(schema.eventPurchases)
+      .where(and(eq(schema.eventPurchases.eventId, eventId), eq(schema.eventPurchases.userId, userId), eq(schema.eventPurchases.packageKey, pkg.key), eq(schema.eventPurchases.status, 'pending'))).limit(1)
+    if (open) return { id: open.id, name: event.name }
     const [row] = await db.insert(schema.eventPurchases).values({
       eventId, userId, packageKey: pkg.key, capacity: pkg.capacity, amountPence: pkg.pricePence,
     }).returning({ id: schema.eventPurchases.id })
@@ -463,6 +471,7 @@ export async function startPublish(formData: FormData) {
     return { id: row.id, name: event.name }
   })
   if (!purchase) return fail(here, 'not_found')
+  if (purchase === 'not_bigger') return fail(here, 'invalid')
 
   const checkout = await createCheckoutSession({
     amountPence: pkg.pricePence, currency: 'gbp', productName: `${purchase.name} – ${pkg.name}`, purchaseId: purchase.id,

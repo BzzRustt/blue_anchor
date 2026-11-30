@@ -163,7 +163,7 @@ export function decideStripeAction(event: StripeEvent): StripeAction {
   }
 }
 
-type FetchLike = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
+type FetchLike = (url: string, init: { method?: string; body?: URLSearchParams; headers: Record<string, string>; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>
 const LIVE = ['active', 'trialing', 'past_due']
 
 /** GET from Stripe. Returns null on any failure (logs only path, status and error type/code: never the key or body). */
@@ -201,6 +201,63 @@ export async function customerHasLiveSubscription(customerId: string, key: strin
     const sub = s as { status?: string; items?: { data?: { price?: { id?: string } }[] } }
     return LIVE.includes(sub.status ?? '') && (!priceId || (sub.items?.data ?? []).some((i) => i.price?.id === priceId))
   })
+}
+
+type SubRow = { id?: string; status?: string }
+const ENDED = ['canceled', 'incomplete_expired']
+
+/** Subscriptions that are not yet ended, found by verified linkage: the stored customer id and the user_id we put in subscription metadata. null = Stripe could not be asked. */
+async function openSubscriptionIds(userId: string, customerId: string | null, key: string, fetchImpl: FetchLike): Promise<string[] | null> {
+  const found = new Set<string>()
+  const add = (j: Record<string, unknown> | null) => {
+    if (!j || !Array.isArray(j.data)) return false
+    for (const s of j.data as SubRow[]) if (s.id && !ENDED.includes(s.status ?? '')) found.add(s.id)
+    return true
+  }
+  if (customerId && !add(await stripeGet(`subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`, key, fetchImpl))) return null
+  // Covers a customer whose id was never stored (webhook not landed yet). Stripe's search can lag by about a minute: ponytail, a durable pending-checkout column would close that gap.
+  const q = encodeURIComponent(`metadata['user_id']:'${userId.replace(/[^A-Za-z0-9_-]/g, '')}'`)
+  if (!add(await stripeGet(`subscriptions/search?query=${q}&limit=100`, key, fetchImpl))) return null
+  return [...found]
+}
+
+/** True if this account already has a ScanMe subscription that is not ended; null if Stripe could not be asked (callers must not open a new Checkout then). */
+export async function hasOpenSubscription(userId: string, customerId: string | null, key: string | undefined = process.env.STRIPE_SECRET_KEY, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<boolean | null> {
+  if (!key) return null
+  const ids = await openSubscriptionIds(userId, customerId, key, fetchImpl)
+  return ids === null ? null : ids.length > 0
+}
+
+async function stripeSend(method: 'POST' | 'DELETE', path: string, key: string, fetchImpl: FetchLike, body?: URLSearchParams): Promise<boolean> {
+  try {
+    const res = await fetchImpl(`https://api.stripe.com/v1/${path}`, { method, body, headers: stripeHeaders(key), signal: AbortSignal.timeout(10_000) })
+    if (res.ok || res.status === 404) return true // already gone is success: deletion can be retried safely
+    const err = ((await res.json().catch(() => null)) as { error?: { type?: string; code?: string } } | null)?.error
+    console.error(`[stripe] ${method} ${path.split('?')[0]} failed: status ${res.status} type ${err?.type ?? '-'} code ${err?.code ?? '-'}`)
+    return false
+  } catch (e) {
+    console.error(`[stripe] ${method} ${path.split('?')[0]} request error: ${e instanceof Error ? e.name : 'unknown'}`)
+    return false
+  }
+}
+
+/**
+ * Stops all billing for an account that is being closed: cancels every open subscription and expires open Checkout sessions.
+ * Already-cancelled or missing objects count as done, so a retry after a partial failure is safe.
+ * Returns false if anything could not be confirmed: the caller must then NOT delete the account.
+ */
+export async function closeStripeBilling(userId: string, customerId: string | null, key: string | undefined = process.env.STRIPE_SECRET_KEY, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<boolean> {
+  if (!key) return !customerId // no Stripe configured and no customer on file: nothing can be renewing
+  const subs = await openSubscriptionIds(userId, customerId, key, fetchImpl)
+  if (subs === null) return false
+  let ok = true
+  for (const id of subs) ok = (await stripeSend('DELETE', `subscriptions/${encodeURIComponent(id)}`, key, fetchImpl)) && ok
+  if (customerId) {
+    const open = await stripeGet(`checkout/sessions?customer=${encodeURIComponent(customerId)}&status=open&limit=100`, key, fetchImpl)
+    if (!open || !Array.isArray(open.data)) return false
+    for (const s of open.data as { id?: string }[]) if (s.id) ok = (await stripeSend('POST', `checkout/sessions/${encodeURIComponent(s.id)}/expire`, key, fetchImpl, new URLSearchParams())) && ok
+  }
+  return ok
 }
 
 /** The checkout session that took this payment: its id, '' if there is none, null if Stripe could not be asked. */
