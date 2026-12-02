@@ -106,11 +106,16 @@ html[data-theme='dark'] {
 .visitor-card-profile[data-photo='false'] { margin-top: 20px; }
 .visitor-card-profile > h1 { font-size: 1.5rem; }
 .visitor-card-body { padding: 0 20px 22px; }
+/* The same form fits both the public page and the narrow owner previews. */
+.visitor-card form { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.visitor-card :where(fieldset,.field-label,.field-input,.field-textarea,.field-select) { min-width: 0; max-width: 100%; }
+.visitor-card :where(.field-label,legend) { overflow-wrap: anywhere; }
 .visitor-fact { background: var(--accent-soft); border-radius: 8px; padding: 10px; }
 .visitor-fact:nth-child(3) { background: var(--surface-muted); }
 .profile-columns { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(320px,1fr); gap: 22px; align-items: start; }
 .profile-details-group { border-bottom: 1px solid var(--line); padding-bottom: 22px; }
 .profile-details-group:last-of-type { border-bottom: 0; }
+.profile-details-group .field-label { min-width: 0; align-content: start; }
 .profile-details-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; list-style: none; }
 .profile-details-group > summary::-webkit-details-marker { display: none; }
 .profile-details-group > summary strong { display: block; font-size: 1rem; font-weight: 650; }

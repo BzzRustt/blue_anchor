@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { ArrowSquareOut, CaretDown, Check, Eye, GearSix } from '@phosphor-icons/react/dist/ssr'
 import { openBilling, removePhoto, saveProfile, startPro, uploadPhoto } from '@/app/app/actions'
 import { DirtyForm, SaveButton } from '@/components/DirtyForm'
@@ -15,12 +15,12 @@ import { getModeState } from '@/lib/mode-queries'
 import { buildBlocks, isModeKey, MODE_INFO, MODE_KEYS, type ModeKey } from '@/lib/modes'
 import type { VisitorExperience } from '@/lib/product'
 import { requireOwner } from '@/lib/owner'
-import { modeKey } from '@/lib/product'
+import { ownerSummary } from '@/lib/product'
 
 const appHost = () => (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 function Group({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
-  return <details className="profile-details-group" open={title !== 'Social and professional links'}><summary><span><strong>{title}</strong><small>{hint}</small></span><CaretDown size={18} /></summary><fieldset className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-0 p-0 sm:grid-cols-2"><legend className="sr-only">{title}</legend>{children}</fieldset></details>
+  return <details className="profile-details-group" open={title !== 'Social and professional links'}><summary><span><strong>{title}</strong><small>{hint}</small></span><CaretDown size={18} /></summary><fieldset className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 border-0 p-0 sm:grid-cols-2"><legend className="sr-only">{title}</legend>{children}</fieldset></details>
 }
 
 const ERRORS: Record<string, string> = {
@@ -34,16 +34,14 @@ const ERRORS: Record<string, string> = {
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; detail?: string; pro?: string; pm?: string }> }) {
   const query = await searchParams
   const session = await requireOwner()
-  const { owner, code, live } = await withOwnerDb(session.user.id, async (db) => {
-    const [[owner], [code], [live]] = await Promise.all([
-      db.select().from(schema.users).where(eq(schema.users.id, session.user.id)).limit(1),
-      db.select().from(schema.codes).where(and(eq(schema.codes.userId, session.user.id), eq(schema.codes.kind, 'personal'))).limit(1),
-      db.select({ mode: schema.campaigns.mode }).from(schema.campaigns).where(and(eq(schema.campaigns.userId, session.user.id), eq(schema.campaigns.status, 'live'))).limit(1),
-    ])
-    return { owner, code, live }
-  })
-  const active: ModeKey | null = live ? modeKey(live.mode) : null
-  // The preview shows this profile through one Mode, exactly as a visitor would see it (saved details; save to refresh it).
+  // Match Home and Modes: only the owner's personal code determines the live Mode.
+  // The layout already loads this summary, so the lookup is shared for this request.
+  const [[owner], { code, active: live }] = await Promise.all([
+    withOwnerDb(session.user.id, db => db.select().from(schema.users).where(eq(schema.users.id, session.user.id)).limit(1)),
+    ownerSummary(session.user.id),
+  ])
+  const active: ModeKey | null = live && isModeKey(live.mode) ? live.mode : null
+  // The preview follows draft profile edits without changing the active Mode.
   const previewMode: ModeKey = query.pm && isModeKey(query.pm) ? query.pm : (active ?? 'basic')
   const ps = await getModeState(session.user.id, previewMode)
   const previewBlocks = (ps.campaign
@@ -76,7 +74,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <DirtyForm action={saveProfile} className="profile-details-form soft-card grid grid-cols-[minmax(0,1fr)] gap-6 p-5 sm:p-6">
           <Group title="Personal details" hint="The basics. Your name is always shown on Modes other than Incognito.">
             {input('name', 'Full name', undefined, 'text')}
-            <label className="field-label">Nickname <span className="font-normal text-[var(--faint)]">(optional)</span><input className="field-input" name="handle" maxLength={21} defaultValue={owner.handle ?? ''} placeholder="tito.builds" /><span className="text-xs font-normal text-[var(--muted)]">Gives you an easy link to share by typing: {appHost()}/@{owner.handle ?? 'nickname'}. It never works while Incognito is your live Mode. Your QR code doesn’t change.</span></label>
+            <label className="field-label"><span>Nickname <span className="font-normal text-[var(--faint)]">(optional)</span></span><input className="field-input" name="handle" maxLength={21} defaultValue={owner.handle ?? ''} placeholder="tito.builds" /><span className="text-xs font-normal text-[var(--muted)]">Gives you an easy link to share by typing: {appHost()}/@{owner.handle ?? 'nickname'}. It never works while Incognito is your live Mode. Your QR code doesn’t change.</span></label>
             <label className="field-label sm:col-span-2">Short bio<textarea className="field-textarea" name="bio" maxLength={240} defaultValue={owner.bio ?? ''} placeholder="What are you working on, and who would you like to meet?" /></label>
           </Group>
           <Group title="Professional details" hint="Used by Networking and Portfolio Modes.">
@@ -107,7 +105,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
           <div className="soft-card grid gap-3 p-5">
             <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Visitor preview</h2><span className="text-xs text-[var(--coral-ink)]">Live preview</span></div>
-            <nav aria-label="Preview as" className="flex flex-wrap gap-1.5">{MODE_KEYS.map((key) => <Link key={key} href={`/app/profile?pm=${key}`} scroll={false} aria-current={key === previewMode ? 'true' : undefined} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${key === previewMode ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{MODE_INFO[key].name}{key === active ? ' · live' : ''}</Link>)}</nav>
+            <nav aria-label="Preview as" className="flex flex-wrap gap-1.5">{MODE_KEYS.map((key) => <Link key={key} href={`/app/profile?pm=${key}`} scroll={false} aria-current={key === previewMode ? 'true' : undefined} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${key === previewMode ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{MODE_INFO[key].name}{key === active ? (code?.isLive ? ' · live' : ' · paused') : ''}</Link>)}</nav>
             <div className="max-h-[620px] overflow-y-auto rounded-[var(--radius)] p-1"><ProfilePreview key={JSON.stringify(ps.owner)} mode={previewMode} config={ps.config} owner={ps.owner} blocks={previewBlocks} slug={ps.code?.slug ?? ''} /></div>
             <p className="text-xs text-[var(--muted)]">Preview only. Your Mode decides which details are shown.</p>
           </div>
