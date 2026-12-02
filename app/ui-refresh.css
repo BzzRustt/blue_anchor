@@ -39,6 +39,12 @@ html[data-theme='dark'] {
 .action-primary,.action-secondary,.action-quiet,.action-danger { font-weight: 600; font-size: .875rem; }
 .workspace-page-head h1,.workspace-home > header h1 { font-weight: 720; letter-spacing: -.045em; }
 .workspace-page-head p { max-width: 65ch; }
+/* Scrollable chart controls must not set the width of their grid ancestors. */
+.workspace-home,.workspace-home section,.analytics-panel { grid-template-columns: minmax(0,1fr); }
+.workspace-home > *,.workspace-home section > *,.analytics-panel > * { min-width: 0; }
+.insights-mode-table { max-width: 100%; }
+.insights-mode-table th,.insights-mode-table td { padding-inline-end: 10px; }
+.insights-mode-table th:last-child,.insights-mode-table td:last-child { padding-inline-end: 0; }
 .workspace-main { width: 100%; max-width: 1480px; padding: 27px 31px 30px; }
 .workspace-top-header { min-height: 61px; height: 61px; background: var(--surface-strong); }
 .workspace-nav a { position: relative; isolation: isolate; }
@@ -265,6 +271,18 @@ html[data-theme='dark'] {
   .marketing-steps .step-icon { position: static; margin-bottom: 14px; }
 }
 @media (max-width: 650px) {
+  .workspace-home { gap: 16px; }
+  .workspace-home > header { gap: 12px; }
+  .workspace-home > header h1 { font-size: 1.6rem; }
+  .workspace-home > header > div:first-child > p { display: none; }
+  .workspace-home > header > div:last-child { width: 100%; justify-content: space-between; gap: 10px; }
+  .workspace-home .sharing-strip { padding: 12px; gap: 9px; }
+  .sharing-description { display: none; }
+  .sharing-strip > div:last-child { gap: 4px; }
+  .sharing-strip :is(.action-secondary,.action-quiet) { padding-inline: 9px; min-height: 44px; }
+  .sharing-strip :is(.action-secondary,.action-quiet) > svg { display: none; }
+  .analytics-panel .insight-metric { overflow-wrap: anywhere; }
+  .chart-days button { min-height: 44px; }
   .event-list-toolbar > div { width: 100%; }
   .event-list-toolbar > div > label { min-width: 0; flex: 1; }
   .event-list-toolbar input,.event-list-toolbar select { max-width: none; }

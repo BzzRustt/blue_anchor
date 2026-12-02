@@ -61,7 +61,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <span data-mode={active?.mode ?? "basic"} className="mode-tile grid h-12 w-12 shrink-0 place-items-center rounded-xl"><SquaresFour size={24} /></span>
         <div className="min-w-0 flex-1">
           <h2 id="my-scanme" className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-[-.03em]">{active ? modeName(active.mode) : 'No'} Mode <span className={code.isLive ? 'status-live' : 'status-draft'}>{code.isLive ? 'Live' : 'Sharing paused'}</span></h2>
-          <p className="text-sm text-[var(--muted)]">{active && active.mode in MODE_INFO ? MODE_INFO[active.mode as ModeKey].blurb : 'Pick a Mode to decide what people see.'} Code <strong className="text-[var(--ink)]">{shortCode}</strong>.</p>
+          <p className="sharing-description text-sm text-[var(--muted)]">{active && active.mode in MODE_INFO ? MODE_INFO[active.mode as ModeKey].blurb : 'Pick a Mode to decide what people see.'} Code <strong className="text-[var(--ink)]">{shortCode}</strong>.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* The preview route never sends anything, so you can't message yourself from it. */}
@@ -117,7 +117,7 @@ function Analytics({ data }: { data: Insights }) {
     { label: 'Response rate', value: overall === null ? '–' : `${overall}%`, note: 'Responses ÷ visits' },
   ]
   return (
-    <div className="grid gap-4">
+    <div className="analytics-panel grid min-w-0 grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[var(--muted)]">What brings people to your personal page, and what they do next.</p>
         <nav aria-label="Date range" className="flex gap-1 rounded-xl border border-[var(--line)] p-1">
@@ -133,10 +133,12 @@ function Analytics({ data }: { data: Insights }) {
       <article className="soft-card p-5 sm:p-6">
         <h3 className="text-lg font-extrabold tracking-[-.03em]">Which Modes connect?</h3>
         {data.modes.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">Visits will show up here once someone opens your page.</p> : (
-          <table className="mt-3 w-full text-left text-sm">
+          <div className="insights-mode-table mt-3 overflow-x-auto" role="region" aria-label="Mode performance" tabIndex={0}>
+          <table className="w-full text-left text-sm">
             <thead className="text-xs text-[var(--muted)]"><tr><th className="py-2 font-bold">Mode</th><th className="py-2 text-right font-bold">Visits</th><th className="py-2 text-right font-bold">Responses</th><th className="py-2 text-right font-bold">Response rate</th></tr></thead>
             <tbody>{data.modes.map((m) => <tr key={m.mode} className="border-t border-[var(--line)]"><td className="py-2.5 font-bold"><ModeBadge mode={m.mode} label={MODE_LABEL[m.mode] ?? m.mode} /></td><td className="py-2.5 text-right tabular-nums">{m.visits}</td><td className="py-2.5 text-right tabular-nums">{m.responses}</td><td className="py-2.5 text-right tabular-nums">{rate(m.responses, m.visits) === null ? '–' : `${rate(m.responses, m.visits)}%`}</td></tr>)}</tbody>
           </table>
+          </div>
         )}
       </article>
     </div>
