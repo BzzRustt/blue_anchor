@@ -5,12 +5,19 @@ import { Archive, ArrowCounterClockwise, Check, EnvelopeSimple, Flag, Prohibit, 
 import { archiveResponse, blockSender, markResponseRead, markResponseUnread, reportResponse, unarchiveResponse, unblockSender } from '@/app/app/actions'
 import { useToast } from '@/components/Toaster'
 import type { InboxItem } from '@/lib/inbox'
+import { responsePresentation } from '@/lib/inbox-presentation'
+import { ModeBadge, PersonAvatar } from '@/components/ui/ModeBadge'
 
 const modeName = (mode: string | null) => (mode ? mode.replace('_', ' ').replace(/^./, (c) => c.toUpperCase()) : 'Mode')
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`
 
 const repeatOf = (item: InboxItem) => (item.fromSame > 1 ? `Same visitor · ${ordinal(item.nth)} of ${item.fromSame}` : null)
+
+export function ResponseHeading({ item }: { item: InboxItem }) {
+  const { sender, anonymous } = responsePresentation(item)
+  return <header className="response-heading"><PersonAvatar name={sender} anonymous={anonymous} /><div><h2>{sender}</h2><div className="response-meta"><time dateTime={item.submittedAt}>{when(item.submittedAt)}</time><ModeBadge mode={item.mode} /></div>{item.campaignName && <p className="response-source">{item.campaignName}</p>}</div></header>
+}
 
 /** The full answers and every action for one response. Shared by the phone dialog and the reader beside the list. */
 export function ResponseDetail({ item, onAct, onDone }: { item: InboxItem; onAct?: () => void; onDone: () => void }) {
@@ -32,7 +39,7 @@ export function ResponseDetail({ item, onAct, onDone }: { item: InboxItem; onAct
 
   return (
     <>
-    <dl className="grid max-h-[50vh] gap-4 overflow-y-auto p-5">
+    <dl className="response-answers">
       {item.answers.length ? item.answers.map(([question, answer], index) => (
         <div key={index} className="grid gap-1">
           <dt className="text-xs font-bold uppercase tracking-[.08em] text-[var(--muted)]">{question || 'Answer'}</dt>
@@ -41,7 +48,7 @@ export function ResponseDetail({ item, onAct, onDone }: { item: InboxItem; onAct
       )) : <p className="text-sm text-[var(--muted)]">No written answer.</p>}
     </dl>
 
-    <div className="border-t border-[var(--line)] p-5">
+    <div className="response-actions">
       {confirmBlock ? (
         <div className="grid gap-3">
           <p className="text-sm leading-6"><strong>Block this visitor?</strong> Their browser will not be able to send you anything else, and their responses move to Blocked. You can unblock them later from the Blocked list.</p>
@@ -77,10 +84,7 @@ export function ResponseRow({ item, selected = false, onSelect }: { item: InboxI
   const acted = useRef(false)
   const unread = !item.readAt
   // Networking asks for a name first, then an introduction: show the name as the sender and the introduction as the text.
-  const named = item.mode === 'networking' && item.answers.length > 1
-  const sender = named ? item.answers[0][1] : item.mode === 'incognito' ? 'Anonymous visitor' : `Visitor ${item.visitor}`
-  const initials = named ? sender.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : item.visitor
-  const first = (named ? item.answers[1][1] : item.answers[0]?.[1]) ?? 'No written answer'
+  const { sender, anonymous, excerpt: first } = responsePresentation(item)
 
   const markRead = () => start(async () => { const fd = new FormData(); fd.set('responseId', item.id); try { await markResponseRead(fd) } catch { /* it stays unread */ } })
   // From the large-screen layout up, a row opens in the reader beside the list; on a phone it opens the dialog.
@@ -101,27 +105,29 @@ export function ResponseRow({ item, selected = false, onSelect }: { item: InboxI
   const repeat = repeatOf(item)
 
   return (
-    <li className={`${selected ? 'bg-[var(--accent-soft)] shadow-[inset_4px_0_0_var(--accent)]' : unread ? 'bg-[var(--accent-soft)]' : ''}`}>
-      <button type="button" onClick={pick} className="flex w-full items-start gap-3 p-4 text-left hover:bg-[var(--surface-muted)] focus-visible:bg-[var(--surface-muted)] sm:p-5">
-        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-extrabold ${item.mode === 'incognito' ? 'bg-[var(--surface-muted)] text-[var(--muted)]' : 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'}`}>{item.mode === 'incognito' ? '?' : initials}</span>
+    <li className="response-row" data-selected={selected} data-unread={unread}>
+      <button type="button" onClick={pick} aria-pressed={selected} className="response-row-button">
+        <PersonAvatar name={sender} anonymous={anonymous} />
         <span className="grid min-w-0 flex-1 gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={unread ? 'font-extrabold' : 'font-semibold text-[var(--muted)]'}>{sender}</span>
-            {unread && <span aria-label="Unread" className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />}
+          <span className="response-row-first">
+            <strong>{sender}</strong>
+            <time dateTime={item.submittedAt}>{new Date(item.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}</time>
+          </span>
+          <span className="response-excerpt">{first}</span>
+          <span className="response-row-last">
+            <ModeBadge mode={item.mode} />
             {item.flagged && <span className="status-draft">Reported</span>}
             {item.blocked && <span className="status-draft">Sender blocked</span>}
             {repeat && <span className="rounded-md border border-[var(--line)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--muted)]" title={`Visitor ${item.visitor} has sent ${item.fromSame} responses`}>{repeat}</span>}
-            <time dateTime={item.submittedAt} className="ml-auto text-xs text-[var(--muted)]">{when(item.submittedAt)}</time>
+            {unread && <span aria-label="Unread" className="response-unread-dot" />}
           </span>
-          <span className={`line-clamp-2 text-sm leading-6 ${unread ? 'text-[var(--ink)]' : 'text-[var(--muted)]'}`}>{first}</span>
-          <span><span className="plan-badge">{item.campaignName ?? modeName(item.mode)}</span></span>
         </span>
       </button>
 
       <dialog ref={dialog} onClose={closed} aria-labelledby={titleId} className="w-[min(560px,calc(100%-24px))] rounded-[18px] border border-[var(--line)] bg-[var(--page)] p-0 text-[var(--ink)] shadow-[var(--shadow)] backdrop:bg-[#0d231ab5]">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] p-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-xl font-extrabold tracking-[-.03em]">{item.campaignName ?? 'Deleted Mode'}</h2>
+            <h2 id={titleId} className="text-xl font-extrabold tracking-[-.03em]">{sender}</h2>
             <p className="mt-1 text-xs text-[var(--muted)]">{modeName(item.mode)} · Visitor {item.visitor} · {when(item.submittedAt)}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {item.flagged && <span className="status-draft">Reported</span>}

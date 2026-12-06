@@ -1,13 +1,14 @@
 import Image from 'next/image'
+import { ModeBadge } from '@/components/ui/ModeBadge'
 import { ArrowUpRight, InstagramLogo, LinkedinLogo, LinkSimple, Scan, SpotifyLogo, TiktokLogo, YoutubeLogo } from '@phosphor-icons/react/dist/ssr'
 import { VisitorForm } from '@/components/VisitorForm'
-import { MODE_INFO, visitorLinks, type ModeConfig, type ModeKey, type OwnerProfile, type VisitorLink } from '@/lib/modes'
+import { visitorLinks, type ModeConfig, type ModeKey, type OwnerProfile, type VisitorLink } from '@/lib/modes'
 import type { VisitorExperience } from '@/lib/product'
 
 const SUBMIT_LABEL: Record<ModeKey, string> = { basic: 'Send privately', networking: 'Send introduction', incognito: 'Send privately', creator: 'Send', portfolio: 'Send enquiry' }
 const SOCIAL_ICON: Record<string, typeof LinkSimple> = { instagram: InstagramLogo, linkedin: LinkedinLogo, tiktok: TiktokLogo, youtube: YoutubeLogo, spotify: SpotifyLogo }
 
-type Props = {
+export type VisitorPageProps = {
   mode: ModeKey
   config: ModeConfig
   owner: OwnerProfile
@@ -21,7 +22,7 @@ type Props = {
  * The public face of a Mode. One component so the preview is exactly what visitors get.
  * Incognito never touches `owner`: the profile is not rendered, linked or used in any text.
  */
-export function VisitorPage({ mode, config, owner, blocks, slug, preview = false }: Props) {
+export function VisitorPage({ mode, config, owner, blocks, slug, preview = false }: VisitorPageProps) {
   const links = visitorLinks(mode, config, owner)
   // Visitors are sent through /out so clicks are counted and the target is chosen by the server.
   // In preview the owner goes straight to the address instead, so their own taps are not counted.
@@ -30,14 +31,9 @@ export function VisitorPage({ mode, config, owner, blocks, slug, preview = false
   const form = blocks.length > 0 ? <div className="mt-6"><VisitorForm slug={slug} blocks={blocks} preview={preview} submitLabel={SUBMIT_LABEL[mode]} /></div> : (preview ? null : <VisitorForm slug={slug} blocks={[]} />)
 
   return (
-    <article className="mx-auto w-full max-w-[520px] overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface-strong)] shadow-[var(--shadow)]">
-      <div className="h-1.5 bg-[var(--accent)]" />
-      <div className="p-5 sm:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-[11px] font-extrabold uppercase tracking-[.14em] text-[var(--accent)]">{mode === 'incognito' ? 'Anonymous' : MODE_INFO[mode].name}</span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold"><Scan size={16} className="text-[var(--accent)]" />scanme</span>
-        </div>
-
+    <article data-mode={mode} className="visitor-card mx-auto w-full max-w-[520px] overflow-hidden rounded-[var(--radius)] border border-[var(--line)] bg-[var(--surface-strong)] shadow-[var(--shadow)]">
+      <div className="visitor-card-cover"><span className="inline-flex items-center gap-2 font-bold"><Scan size={21} />scanme.</span><ModeBadge mode={mode} /></div>
+      <div className="visitor-card-body">
         {mode === 'incognito' ? (
           <section className="mt-9 text-center">
             <h1 className="text-4xl font-extrabold tracking-[-.05em]">A question <span className="serif-accent">for you.</span></h1>
@@ -50,6 +46,7 @@ export function VisitorPage({ mode, config, owner, blocks, slug, preview = false
         {mode === 'creator' && <Creator config={config} links={links} href={href} />}
         {mode === 'portfolio' && <Portfolio config={config} links={links} href={href} />}
         {form}
+        {!preview && <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">Anything you send, including contact details you choose to add, goes to the person who shared this code. <a href="/privacy" className="font-bold underline">Privacy notice</a> · <a href="/cookies" className="font-bold underline">Cookies</a></p>}
       </div>
     </article>
   )
@@ -60,7 +57,7 @@ function Profile({ owner, config, mode, social, href }: { owner: OwnerProfile; c
   const on = (field: keyof ModeConfig['show']) => config.show[field] === true
   const role = [on('role') ? owner.role : null, on('company') ? owner.company : null].filter(Boolean).join(' at ')
   return (
-    <section className="mt-7 text-center">
+    <section data-photo={on('photo')} className="visitor-card-profile text-center">
       {on('photo') && <div className="relative mx-auto grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-[var(--surface-strong)] bg-[var(--accent)] text-2xl font-extrabold text-[var(--on-accent)] shadow-lg">{owner.image ? <Image src={owner.image} alt="" fill sizes="96px" className="object-cover" unoptimized /> : initials}</div>}
       <h1 className="mt-4 text-3xl font-extrabold tracking-[-.05em]">{owner.name}</h1>
       {role && <p className="mt-1 text-sm font-bold text-[var(--accent)]">{role}</p>}
@@ -81,7 +78,7 @@ const Fact = ({ label, text, chips = false }: { label: string; text: string; chi
   // Comma-separated values ("Design, Climate") read better as small tags; a single phrase stays as text.
   const parts = chips ? text.split(',').map((part) => part.trim()).filter(Boolean) : []
   return (
-    <div className="rounded-xl bg-[var(--surface)] p-3">
+    <div className="visitor-fact">
       <p className="text-[11px] font-extrabold uppercase tracking-[.12em] text-[var(--accent)]">{label}</p>
       {parts.length > 1 ? <p className="mt-1.5 flex flex-wrap gap-1.5">{parts.map((part) => <span key={part} className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-bold">{part}</span>)}</p> : <p className="mt-1 text-sm leading-6">{text}</p>}
     </div>

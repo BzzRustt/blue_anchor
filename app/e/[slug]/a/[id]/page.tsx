@@ -4,7 +4,6 @@ import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr'
 import { blockAttendee, reportAttendee, sendRequest, toggleSaved } from '@/app/e/[slug]/network-actions'
-import { AttendeeNav } from '@/components/AttendeeNav'
 import { ConfirmForm } from '@/components/ConfirmForm'
 import { BadgePlate } from '@/components/BadgePlate'
 import { NetworkNotice } from '@/components/NetworkNotice'
@@ -70,8 +69,7 @@ export default async function PublicCardPage({ params, searchParams }: { params:
   const canRequest = acting && net?.messaging && net.state === 'live' && card?.allowMessages && acting.status === 'complete' && !rel[0]?.requested
 
   return (
-    <EventShell eyebrow={ctx.name} title={card && level !== 'hidden' ? card.displayName : 'Event card'} subtitle={role}>
-      {acting && <AttendeeNav slug={slug} active="people" unread={unread} />}
+    <EventShell eyebrow={ctx.name} title={card && level !== 'hidden' ? card.displayName : 'Event card'} subtitle={role} navigation={acting ? { slug, active: "people", unread } : undefined}>
       {viewer && !isMe && <Link href={from} className="action-quiet mb-3 w-fit !px-0"><ArrowLeft size={18} />Back to results</Link>}
       <NetworkNotice ok={query.ok} e={query.e} />
       <div className="grid gap-4">

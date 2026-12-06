@@ -1,12 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { ResponseDetail, ResponseRow } from '@/components/workspace/ResponseRow'
+import { useMemo, useState, type ReactNode } from 'react'
+import { EnvelopeSimple, MagnifyingGlass, ShieldCheck } from '@phosphor-icons/react'
+import { ResponseDetail, ResponseHeading, ResponseRow } from '@/components/workspace/ResponseRow'
 import type { InboxItem } from '@/lib/inbox'
 
 /** The inbox list with a search box. Searches the answers, Mode and visitor label already on the page; nothing is sent anywhere. */
-export function InboxList({ items }: { items: InboxItem[] }) {
+export function InboxList({ items, controls, empty }: { items: InboxItem[]; controls?: ReactNode; empty?: ReactNode }) {
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<InboxItem | null>(null)
   const shown = useMemo(() => {
@@ -19,25 +19,30 @@ export function InboxList({ items }: { items: InboxItem[] }) {
   const current = picked ? items.find((item) => item.id === picked.id) ?? picked : null
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="min-w-0 lg:border-r lg:border-[var(--line)]">
-      <label className="relative block border-b border-[var(--line)] p-3 sm:p-4">
+    <div className="inbox-frame">
+      <div className="inbox-list-panel">
+      <div className="inbox-toolbar"><label className="relative block">
         <span className="sr-only">Search messages</span>
-        <MagnifyingGlass size={18} className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-[var(--muted)] sm:left-7" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages" className="field-input !pl-10" />
+        <MagnifyingGlass size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+        <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPicked(null) }} placeholder="Search messages" className="field-input !pl-10" />
       </label>
+      {controls}</div>
+      <div className="inbox-scroll">
       {shown.length === 0
-        ? <p className="p-8 text-center text-sm text-[var(--muted)]">No messages match &ldquo;{q}&rdquo;.</p>
-        : <ul className="divide-y divide-[var(--line)]">{shown.map((item) => <ResponseRow key={item.id} item={item} selected={current?.id === item.id} onSelect={setPicked} />)}</ul>}
-      <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--muted)]">{q ? `${shown.length} of ${items.length} messages` : `${items.length} ${items.length === 1 ? 'message' : 'messages'}`}</p>
+        ? q ? <p className="p-8 text-center text-sm text-[var(--muted)]">No messages match &ldquo;{q}&rdquo;.</p> : empty
+        : <ul>{shown.map((item) => <ResponseRow key={item.id} item={item} selected={current?.id === item.id} onSelect={setPicked} />)}</ul>}
       </div>
-      <section aria-label="Message" className="hidden min-h-[420px] lg:block">
+      <p className="inbox-list-footer">{q ? `${shown.length} of ${items.length} messages` : `${items.length} ${items.length === 1 ? 'message' : 'messages'}`}</p>
+      </div>
+      <section aria-label="Selected response" className="inbox-reader">
         {current ? (
-          <div key={current.id} className="sticky top-20">
-            <header className="border-b border-[var(--line)] p-5"><h2 className="text-xl font-extrabold tracking-[-.03em]">{current.campaignName ?? 'Deleted Mode'}</h2><p className="mt-1 text-xs text-[var(--muted)]">{current.mode ? current.mode.replace(/^./, (c) => c.toUpperCase()) : 'Mode'} · Visitor {current.visitor} · {new Date(current.submittedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })}</p></header>
+          <div key={current.id} className="inbox-reader-view">
+            <div className="inbox-reader-title">Message</div>
+            <ResponseHeading item={current} />
             <ResponseDetail item={current} onDone={() => setPicked(null)} />
+            <p className="reader-privacy"><ShieldCheck size={17} />Only you can see this response.</p>
           </div>
-        ) : <p className="grid h-full min-h-[420px] place-items-center p-8 text-center text-sm text-[var(--muted)]">Select a message to read it here.</p>}
+        ) : <div className="inbox-reader-empty"><EnvelopeSimple size={32} /><h2>A little room to connect.</h2><p>Choose a message to read the full story.</p></div>}
       </section>
     </div>
   )

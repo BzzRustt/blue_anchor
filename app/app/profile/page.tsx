@@ -1,26 +1,26 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { and, eq } from 'drizzle-orm'
-import { ArrowSquareOut, Check, Eye, GearSix } from '@phosphor-icons/react/dist/ssr'
+import { eq } from 'drizzle-orm'
+import { ArrowSquareOut, CaretDown, Check, Eye, GearSix } from '@phosphor-icons/react/dist/ssr'
 import { openBilling, removePhoto, saveProfile, startPro, uploadPhoto } from '@/app/app/actions'
 import { DirtyForm, SaveButton } from '@/components/DirtyForm'
-import { proConfigured } from '@/lib/stripe'
+import { proSalesOpen } from '@/lib/sales'
 import { SignOutButton } from '@/components/workspace/SignOutButton'
 import { PageIntro } from '@/components/workspace/PageIntro'
 import { ProfileTabs } from '@/components/workspace/ProfileTabs'
 import { PhotoUpload } from '@/components/workspace/PhotoUpload'
 import { schema, withOwnerDb } from '@/lib/db'
-import { VisitorPage } from '@/components/VisitorPage'
+import { ProfilePreview } from '@/components/workspace/ProfilePreview'
 import { getModeState } from '@/lib/mode-queries'
 import { buildBlocks, isModeKey, MODE_INFO, MODE_KEYS, type ModeKey } from '@/lib/modes'
 import type { VisitorExperience } from '@/lib/product'
 import { requireOwner } from '@/lib/owner'
-import { modeKey } from '@/lib/product'
+import { ownerSummary } from '@/lib/product'
 
 const appHost = () => (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 function Group({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
-  return <fieldset className="grid grid-cols-[minmax(0,1fr)] gap-4 border-0 p-0 sm:grid-cols-2"><legend className="sm:col-span-2"><span className="block text-lg font-extrabold tracking-[-.03em]">{title}</span><span className="mt-1 block text-sm font-normal text-[var(--muted)]">{hint}</span></legend>{children}</fieldset>
+  return <details className="profile-details-group" open={title !== 'Social and professional links'}><summary><span><strong>{title}</strong><small>{hint}</small></span><CaretDown size={18} /></summary><fieldset className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 border-0 p-0 sm:grid-cols-2"><legend className="sr-only">{title}</legend>{children}</fieldset></details>
 }
 
 const ERRORS: Record<string, string> = {
@@ -34,16 +34,14 @@ const ERRORS: Record<string, string> = {
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; detail?: string; pro?: string; pm?: string }> }) {
   const query = await searchParams
   const session = await requireOwner()
-  const { owner, code, live } = await withOwnerDb(session.user.id, async (db) => {
-    const [[owner], [code], [live]] = await Promise.all([
-      db.select().from(schema.users).where(eq(schema.users.id, session.user.id)).limit(1),
-      db.select().from(schema.codes).where(and(eq(schema.codes.userId, session.user.id), eq(schema.codes.kind, 'personal'))).limit(1),
-      db.select({ mode: schema.campaigns.mode }).from(schema.campaigns).where(and(eq(schema.campaigns.userId, session.user.id), eq(schema.campaigns.status, 'live'))).limit(1),
-    ])
-    return { owner, code, live }
-  })
-  const active: ModeKey | null = live ? modeKey(live.mode) : null
-  // The preview shows this profile through one Mode, exactly as a visitor would see it (saved details; save to refresh it).
+  // Match Home and Modes: only the owner's personal code determines the live Mode.
+  // The layout already loads this summary, so the lookup is shared for this request.
+  const [[owner], { code, active: live }] = await Promise.all([
+    withOwnerDb(session.user.id, db => db.select().from(schema.users).where(eq(schema.users.id, session.user.id)).limit(1)),
+    ownerSummary(session.user.id),
+  ])
+  const active: ModeKey | null = live && isModeKey(live.mode) ? live.mode : null
+  // The preview follows draft profile edits without changing the active Mode.
   const previewMode: ModeKey = query.pm && isModeKey(query.pm) ? query.pm : (active ?? 'basic')
   const ps = await getModeState(session.user.id, previewMode)
   const previewBlocks = (ps.campaign
@@ -55,7 +53,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
-      <PageIntro eyebrow="Account" title="Profile" body="Fill it out once. Each Mode shows only the details you choose." />
+      <PageIntro title="A little more you." body="Add your details once. Choose what each Mode shares." />
       <ProfileTabs />
       {query.saved && <p role="status" className="flex items-center gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-sm font-bold"><Check size={18} weight="bold" />Profile saved.</p>}
       {query.error && <p role="alert" className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_32%,var(--line))] p-3 text-sm text-[var(--danger)]">{query.error === 'nickname' && query.detail ? query.detail.slice(0, 120) : ERRORS[query.error] ?? 'Please check your details and try again.'}</p>}
@@ -72,11 +70,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <DirtyForm action={saveProfile} className="soft-card grid grid-cols-[minmax(0,1fr)] gap-8 p-5 sm:p-7">
+      <div className="profile-columns">
+        <DirtyForm action={saveProfile} className="profile-details-form soft-card grid grid-cols-[minmax(0,1fr)] gap-6 p-5 sm:p-6">
           <Group title="Personal details" hint="The basics. Your name is always shown on Modes other than Incognito.">
             {input('name', 'Full name', undefined, 'text')}
-            <label className="field-label">Nickname <span className="font-normal text-[var(--faint)]">(optional)</span><input className="field-input" name="handle" maxLength={21} defaultValue={owner.handle ?? ''} placeholder="tito.builds" /><span className="text-xs font-normal text-[var(--muted)]">Gives you an easy link to share by typing: {appHost()}/@{owner.handle ?? 'nickname'}. It never works while Incognito is your live Mode. Your QR code doesn’t change.</span></label>
+            <label className="field-label"><span>Nickname <span className="font-normal text-[var(--faint)]">(optional)</span></span><input className="field-input" name="handle" maxLength={21} defaultValue={owner.handle ?? ''} placeholder="tito.builds" /><span className="text-xs font-normal text-[var(--muted)]">Gives you an easy link to share by typing: {appHost()}/@{owner.handle ?? 'nickname'}. It never works while Incognito is your live Mode. Your QR code doesn’t change.</span></label>
             <label className="field-label sm:col-span-2">Short bio<textarea className="field-textarea" name="bio" maxLength={240} defaultValue={owner.bio ?? ''} placeholder="What are you working on, and who would you like to meet?" /></label>
           </Group>
           <Group title="Professional details" hint="Used by Networking and Portfolio Modes.">
@@ -98,7 +96,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <SaveButton />
         </DirtyForm>
 
-        <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-4">
+        <aside className="profile-preview-column grid grid-cols-[minmax(0,1fr)] content-start gap-4">
           <div className="deep-card p-5">
             <p className="relative text-[11px] font-extrabold uppercase tracking-[.16em] text-[var(--on-deep-muted)]">What visitors see</p>
             <h2 className="relative mt-3 text-xl font-extrabold tracking-[-.03em]">Your information. Your choice.</h2>
@@ -106,12 +104,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             {active && <Link href={`/app/modes/${active}/preview`} className="action-secondary relative mt-4 w-full !border-white !bg-white !text-[var(--deep)]"><Eye size={18} />See what others see</Link>}
           </div>
           <div className="soft-card grid gap-3 p-5">
-            <div className="flex items-center justify-between gap-2"><h2 className="font-extrabold">Visitor preview</h2><span className="text-xs text-[var(--muted)]">Save to refresh</span></div>
-            <nav aria-label="Preview as" className="flex flex-wrap gap-1.5">{MODE_KEYS.map((key) => <Link key={key} href={`/app/profile?pm=${key}`} scroll={false} aria-current={key === previewMode ? 'true' : undefined} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${key === previewMode ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{MODE_INFO[key].name}{key === active ? ' · live' : ''}</Link>)}</nav>
-            <div className="max-h-[520px] overflow-y-auto rounded-[var(--radius)] bg-[var(--surface-muted)] p-3"><VisitorPage mode={previewMode} config={ps.config} owner={ps.owner} blocks={previewBlocks} slug={ps.code?.slug ?? ''} preview /></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Visitor preview</h2><span className="text-xs text-[var(--coral-ink)]">Live preview</span></div>
+            <nav aria-label="Preview as" className="flex flex-wrap gap-1.5">{MODE_KEYS.map((key) => <Link key={key} href={`/app/profile?pm=${key}`} scroll={false} aria-current={key === previewMode ? 'true' : undefined} className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${key === previewMode ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{MODE_INFO[key].name}{key === active ? (code?.isLive ? ' · live' : ' · paused') : ''}</Link>)}</nav>
+            <div className="max-h-[620px] overflow-y-auto rounded-[var(--radius)] p-1"><ProfilePreview key={JSON.stringify(ps.owner)} mode={previewMode} config={ps.config} owner={ps.owner} blocks={previewBlocks} slug={ps.code?.slug ?? ''} /></div>
             <p className="text-xs text-[var(--muted)]">Preview only. Your Mode decides which details are shown.</p>
           </div>
-          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proConfigured() && <form action={startPro} className="mt-5"><button className="action-primary w-full">Upgrade to Pro</button></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
+          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proSalesOpen() && <form action={startPro} className="mt-5"><button className="action-primary w-full">Upgrade to Pro</button></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
           <div className="soft-card p-5"><h2 className="font-extrabold">Account</h2><p className="mt-2 break-all text-sm text-[var(--muted)]">{owner.email}</p>{code && <p className="mt-2 text-sm text-[var(--muted)]">Your code <span className="font-mono font-bold text-[var(--ink)]">{code.slug.toUpperCase()}</span></p>}<div className="mt-4 grid gap-2"><Link href="/app/settings" className="action-secondary w-full justify-center"><GearSix size={17} />Settings, your data and account</Link><SignOutButton /></div></div>
         </aside>
       </div>

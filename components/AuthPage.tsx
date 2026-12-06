@@ -15,6 +15,7 @@ export function AuthPage({ mode, next }: { mode: 'login' | 'signup'; next?: stri
     >
       <AuthForm mode={mode} methods={signInMethods()} next={safeNext} />
       {signup && <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">By creating an account you agree to our <Link href="/terms" className="font-bold underline">Terms</Link> and confirm you have read our <Link href="/privacy" className="font-bold underline">Privacy notice</Link>. You must be 16 or over.</p>}
+      {!signup && <p className="mt-4 text-center text-xs leading-5 text-[var(--muted)]">See our <Link href="/privacy" className="font-bold underline">Privacy notice</Link> and <Link href="/terms" className="font-bold underline">Terms</Link>.</p>}
     </AuthFrame>
   )
 }

@@ -50,3 +50,6 @@ deno.lock
 
 .next-test/
 .next-build/
+
+# local assistant settings
+.claude/settings.local.json

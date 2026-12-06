@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { sql } from 'drizzle-orm'
 import { respondRequest } from '@/app/e/[slug]/network-actions'
-import { AttendeeNav } from '@/components/AttendeeNav'
+import { PersonAvatar } from '@/components/ui/ModeBadge'
 import { EventClosed, EventShell } from '@/components/EventShell'
 import { NetworkNotice } from '@/components/NetworkNotice'
 import { SetUpFirst } from '@/components/PeopleList'
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Messages', robots: { index: false, f
 interface Row { id: string; status: string; incoming: boolean; other_id: string; other_name: string | null; other_tag: string | null; first_body: string | null; unread: number }
 
 /** Requests for me, my conversations, and requests I am waiting on. Organisers never see these. */
-export default async function MessagesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
+export default async function MessagesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string; tab?: string }> }) {
   const { slug } = await params
   const query = await searchParams
   const session = await attendeeSession(slug)
@@ -38,48 +38,52 @@ export default async function MessagesPage({ params, searchParams }: { params: P
   const incoming = rows.filter((r) => r.incoming && r.status === 'pending')
   const talking = rows.filter((r) => r.status === 'accepted')
   const waiting = rows.filter((r) => !r.incoming && r.status !== 'accepted')
+  const tab = ['requests', 'chats', 'sent'].includes(query.tab ?? '') ? query.tab : incoming.length ? 'requests' : 'chats'
   const back = `/e/${slug}/messages`
 
   return (
-    <EventShell eyebrow={ctx.name} title="Messages">
-      <AttendeeNav slug={slug} active="messages" unread={unread} />
+    <EventShell eyebrow={ctx.name} title="Conversations start here" subtitle="A hello can go a long way." navigation={{ slug, active: 'messages', unread }}>
       <NetworkNotice ok={query.ok} e={query.e} />
+      <nav className="attendee-message-tabs" aria-label="Message folders">{([['requests', 'Requests', incoming.length], ['chats', 'Chats', talking.length], ['sent', 'Sent', waiting.length]] as const).map(([key, label, count]) => <Link key={key} href={`${back}?tab=${key}`} aria-current={tab === key ? 'page' : undefined}>{label}<span>{count}</span></Link>)}</nav>
       {!net.messaging && <p className="mb-4 text-sm leading-6 text-[var(--muted)]">The organiser has not turned on messages for this event.</p>}
       {net.messaging && net.state === 'follow_up' && <p className="mb-4 text-sm leading-6 text-[var(--muted)]">The event has ended. You can reply in accepted conversations until {formatWhen(net.repliesUntil)}; new requests are closed.</p>}
       {net.messaging && (net.state === 'live' || net.state === 'follow_up') && <KeepNotice slug={slug} until={formatWhen(net.repliesUntil)} />}
 
       <div className="grid gap-6">
-        <section className="grid gap-2">
-          <h2 className="font-extrabold">Requests for you</h2>
+        {tab === 'requests' && <section className="attendee-request-grid" aria-label="Requests for you">
           {!incoming.length && <p className="text-sm text-[var(--muted)]">No new requests.</p>}
           {incoming.map((r) => (
-            <article key={r.id} className="grid gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
-              <p className="text-sm"><Link className="font-bold underline" href={`/e/${slug}/a/${r.other_id}?from=${encodeURIComponent(back)}`}>{r.other_name ?? 'An attendee'}</Link> <span className="font-mono text-xs text-[var(--muted)]">{r.other_tag}</span></p>
-              {r.first_body && <p className="whitespace-pre-line text-sm leading-6">{r.first_body}</p>}
+            <article key={r.id} className="attendee-request-card">
+              <PersonAvatar name={r.other_name ?? 'An attendee'} /><div>
+              <h2><Link href={`/e/${slug}/a/${r.other_id}?from=${encodeURIComponent(back)}`}>{r.other_name ?? 'An attendee'}</Link></h2><code>{r.other_tag}</code>
+              {r.first_body && <blockquote>{r.first_body}</blockquote>}
               <form action={respondRequest} className="flex flex-wrap gap-2">
                 <input type="hidden" name="slug" value={slug} /><input type="hidden" name="back" value={back} /><input type="hidden" name="request" value={r.id} />
                 <button name="action" value="accept" className="action-primary">Accept</button>
                 <button name="action" value="decline" className="action-secondary">Decline</button>
                 <button name="action" value="block" className="text-sm font-bold text-[var(--danger)] underline">Block</button>
               </form>
+              </div>
             </article>
           ))}
-        </section>
+        </section>}
 
-        <section className="grid gap-2">
+        {tab === 'chats' && <section className="grid gap-3">
           <h2 className="font-extrabold">Conversations</h2>
           {!talking.length && <p className="text-sm text-[var(--muted)]">None yet. Find someone and send a request from their card.</p>}
           {talking.map((r) => (
-            <Link key={r.id} href={`/e/${slug}/messages/${r.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 hover:border-[var(--accent)]">
+            <Link key={r.id} href={`/e/${slug}/messages/${r.id}`} className="flex items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-5 hover:border-[var(--accent)]">
+              <PersonAvatar name={r.other_name ?? 'An attendee'} />
               <span className="font-bold">{r.other_name ?? 'An attendee'} <span className="font-mono text-xs font-normal text-[var(--muted)]">{r.other_tag}</span></span>
               {r.unread > 0 && <span className="rounded-full bg-[var(--lime)] px-2 text-xs font-extrabold text-[var(--on-lime)]">{r.unread} new</span>}
             </Link>
           ))}
-        </section>
+        </section>}
 
-        {waiting.length > 0 && (
+        {tab === 'sent' && (
           <section className="grid gap-2">
             <h2 className="font-extrabold">Sent by you</h2>
+            {!waiting.length && <p className="text-sm text-[var(--muted)]">Your introductions will appear here.</p>}
             {waiting.map((r) => (
               <p key={r.id} className="flex justify-between rounded-xl border border-[var(--line)] p-3 text-sm">
                 <span>{r.other_name ?? 'An attendee'}</span>
@@ -96,7 +100,7 @@ export default async function MessagesPage({ params, searchParams }: { params: P
 /** During and just after the event: when messages close, and how to keep a copy (a linked ScanMe account). */
 function KeepNotice({ slug, until }: { slug: string; until: string }) {
   return (
-    <div className="mb-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm leading-6">
+    <div className="attendee-message-notice">
       <p><strong>Messages close {until}</strong>, 48 hours after the event ends. Swap contact details in a conversation if you want to stay in touch.</p>
       <p className="mt-1 text-[var(--muted)]">Want a read-only copy after that? <Link className="font-bold text-[var(--accent)] underline" href={`/e/${slug}#keep`}>Add this event to your free ScanMe account</Link>. Accounts keep a read-only copy of their conversations.</p>
     </div>

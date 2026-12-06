@@ -4,7 +4,6 @@ import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr'
 import { blockAttendee, reportAttendee, sendMessage } from '@/app/e/[slug]/network-actions'
-import { AttendeeNav } from '@/components/AttendeeNav'
 import { ConfirmForm } from '@/components/ConfirmForm'
 import { EventClosed, EventShell } from '@/components/EventShell'
 import { NetworkNotice } from '@/components/NetworkNotice'
@@ -45,16 +44,16 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
   const hidden = (<><input type="hidden" name="slug" value={slug} /><input type="hidden" name="back" value={here} /><input type="hidden" name="request" value={id} /><input type="hidden" name="target" value={request.other_id} /></>)
 
   return (
-    <EventShell eyebrow={ctx.name} title={request.other_name ?? 'Conversation'} subtitle={request.other_tag ?? undefined}>
-      <AttendeeNav slug={slug} active="messages" unread={unread} />
+    <EventShell eyebrow={ctx.name} title={request.other_name ?? 'Conversation'} subtitle={request.other_tag ?? undefined} navigation={{ slug, active: "messages", unread }}>
+
       <Link href={`/e/${slug}/messages`} className="action-quiet mb-3 w-fit !px-0"><ArrowLeft size={18} />All messages</Link>
       <NetworkNotice ok={query.ok} e={query.e} />
-      <ol className="grid gap-2" aria-label="Messages">
+      <ol className="attendee-thread" aria-label="Messages">
         {messages.map((m) => (
-          <li key={m.id} className={`max-w-[85%] rounded-2xl p-3 text-sm leading-6 ${m.mine ? 'justify-self-end bg-[var(--accent)] text-[var(--on-accent)]' : 'justify-self-start border border-[var(--line)] bg-[var(--surface)]'}`}>
+          <li key={m.id} data-mine={m.mine}>
             <span className="sr-only">{m.mine ? 'You' : request.other_name}: </span>
             <span className="whitespace-pre-line">{m.body}</span>
-            <span className="mt-1 block text-[10px] opacity-70">{formatWhen(new Date(m.created_at))}</span>
+            <time dateTime={m.created_at}>{formatWhen(new Date(m.created_at))}</time>
           </li>
         ))}
       </ol>

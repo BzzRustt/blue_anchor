@@ -3,9 +3,20 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { BusyForms } from '@/components/BusyForms'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { Brand } from '@/components/Brand'
+import { AttendeeNav, type AttendeeNavigation } from '@/components/AttendeeNav'
+import { RouteMotion } from '@/components/ui/RouteMotion'
 
 /** The public attendee frame. Mirrors the visitor page at /t/[code] so both feel like one product. */
-export function EventShell({ eyebrow, title, subtitle, cover, children }: { eyebrow?: string; title: string; subtitle?: string; /** Address of the event cover photo, when the organiser added one. */ cover?: string; children?: ReactNode }) {
+export function EventShell({ eyebrow, title, subtitle, cover, children, navigation }: { eyebrow?: string; title: string; subtitle?: string; /** Address of the event cover photo, when the organiser added one. */ cover?: string; children?: ReactNode; navigation?: AttendeeNavigation }) {
+  if (navigation) return <div className="attendee-workspace">
+    <aside className="attendee-sidebar"><Link href="/" aria-label="ScanMe home"><Brand inverse /></Link><p>{eyebrow ?? 'Your event'}</p><AttendeeNav {...navigation} /></aside>
+    <div className="min-w-0"><header className="attendee-topbar"><Link href="/" aria-label="ScanMe home"><Brand inverse /></Link><span className="text-sm font-semibold">{eyebrow ?? 'Your event'}</span><ThemeToggle /></header>
+      <main className="attendee-content"><BusyForms /><RouteMotion><header className="attendee-page-heading"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</header>
+        {/* eslint-disable-next-line @next/next/no-img-element -- event cover is already re-encoded by the server */}
+        {cover && <img src={cover} alt="" width={1280} height={640} className="attendee-cover" />}{children}</RouteMotion></main>
+    </div><div className="attendee-mobile-nav"><AttendeeNav {...navigation} variant="mobile" /></div>
+  </div>
   return (
     <main className="min-h-dvh bg-[var(--accent-soft)] px-4 py-6 sm:grid sm:place-items-center sm:py-10">
       <article className="mx-auto w-full max-w-[520px] overflow-hidden rounded-[28px] border border-[var(--line)] bg-[var(--surface-strong)] shadow-[var(--shadow)]">

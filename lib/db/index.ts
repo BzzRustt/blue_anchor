@@ -4,7 +4,8 @@ import { drizzle as drizzleServerless } from 'drizzle-orm/neon-serverless'
 import * as schema from './schema'
 
 function connection(name: 'AUTH_DATABASE_URL' | 'APP_DATABASE_URL' | 'VISITOR_DATABASE_URL') {
-  const value = process.env[name] ?? process.env.DATABASE_URL
+  // On Netlify production the DATABASE_URL fallback is refused: it could be the owner connection, which bypasses row-level security.
+  const value = process.env[name] ?? (process.env.CONTEXT === 'production' ? undefined : process.env.DATABASE_URL)
   if (!value) {
     throw new Error(`${name} is not set. Copy .env.example to .env.local and fill it in.`)
   }

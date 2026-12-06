@@ -98,7 +98,7 @@ export function AuthForm({ mode, methods = { emailCode: false, google: false }, 
         {mode === 'signup' && <label className="field-label">Name<input className="field-input" name="name" autoComplete="name" required maxLength={80} placeholder="Allen K." /></label>}
         <label className="field-label">Email<input className="field-input" type="email" name="email" autoComplete="email" required placeholder="you@example.com" /></label>
         <label className="field-label">Password<input className="field-input" type="password" name="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} placeholder="At least 8 characters" /></label>
-        {mode === 'login' && <Link className="-mt-2 w-fit text-sm font-bold text-[var(--accent-strong)]" href="/forgot-password">Forgot your password?</Link>}
+        {mode === 'login' && methods.emailCode && <Link className="-mt-2 w-fit text-sm font-bold text-[var(--accent-strong)]" href="/forgot-password">Forgot your password?</Link>}
         {errorBox}
         <button className="action-primary mt-1" disabled={pending}>{icon}{pending ? 'Please wait' : mode === 'signup' ? 'Create account' : 'Log in'}</button>
       </form>

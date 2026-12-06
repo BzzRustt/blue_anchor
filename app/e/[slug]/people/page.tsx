@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { sql } from 'drizzle-orm'
-import { AttendeeNav } from '@/components/AttendeeNav'
 import { EventClosed, EventShell } from '@/components/EventShell'
 import { NetworkNotice } from '@/components/NetworkNotice'
 import { PeopleList, SetUpFirst } from '@/components/PeopleList'
@@ -66,8 +65,8 @@ export default async function PeoplePage({ params, searchParams }: { params: Pro
   )
 
   return (
-    <EventShell eyebrow={ctx.name} title="Find people">
-      <AttendeeNav slug={slug} active="people" unread={unread} />
+    <EventShell eyebrow={ctx.name} title="Find your people" subtitle="A room full of possibilities. Start with a hello." navigation={{ slug, active: "people", unread }}>
+
       <NetworkNotice e={error} />
       {net.discovery === 'off' && <p className="text-sm leading-6 text-[var(--muted)]">The organiser has turned off finding people for this event. Scanning someone’s badge still shows their card.</p>}
       {net.discovery !== 'off' && net.state === 'before' && <p className="text-sm leading-6 text-[var(--muted)]">Finding people opens {formatWhen(net.opensAt)}.</p>}

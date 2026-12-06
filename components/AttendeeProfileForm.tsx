@@ -81,7 +81,7 @@ export function AttendeeProfileForm({ slug, eventName, roles, questions, expires
 
 /** Said before submitting, in plain words: who sees what, and until when. */
 function Visibility({ eventName, expiresLabel }: { eventName: string; expiresLabel: string }) {
-  return <p className="text-[12px] leading-5 text-[var(--faint)]">Your name, role and answers are shared with the organiser of {eventName}. Your email is never shown to other guests, and your card closes after {expiresLabel}.</p>
+  return <p className="text-[12px] leading-5 text-[var(--faint)]">Your name, role and answers are shared with the organiser of {eventName}. Your email is never shown to other guests, and your card closes after {expiresLabel}. The organiser decides how it uses your answers; ScanMe&apos;s own use is in our <a href="/privacy" target="_blank" rel="noreferrer" className="font-bold underline">Privacy notice</a>.</p>
 }
 
 /** The attendee's own link, shown once after joining. Anyone holding it can edit the card, so we say so. */

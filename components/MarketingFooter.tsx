@@ -3,10 +3,10 @@ import { Brand } from '@/components/Brand'
 
 export function MarketingFooter() {
   return (
-    <footer className="mt-20 bg-[var(--side)] text-[#eff8f3]">
+    <footer className="marketing-footer">
       <div className="site-shell grid gap-10 py-12 md:grid-cols-[1.4fr_.8fr_.8fr]">
         <div>
-          <Brand inverse />
+          <Brand />
           <p className="mt-4 max-w-sm text-sm leading-6 text-[#bdd2c6]">
             Numbered tags for your event, and a permanent QR for you to keep.
           </p>
@@ -28,6 +28,8 @@ export function MarketingFooter() {
             <Link href="/login">Owner login</Link>
             <Link href="/privacy">Privacy notice</Link>
             <Link href="/terms">Terms of use</Link>
+            <Link href="/cookies">Cookie notice</Link>
+            <Link href="/dpa">Organiser data agreement</Link>
           </div>
         </div>
         <p className="text-xs text-[#9eb7aa] md:col-span-3">© {new Date().getFullYear()} ScanMe. Built for better introductions.</p>

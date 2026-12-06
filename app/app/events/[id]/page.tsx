@@ -12,7 +12,7 @@ import { schema, withOwnerDb } from '@/lib/db'
 import { appBaseUrl, getOwnedEvent } from '@/lib/event-queries'
 import { EVENT_PACKAGES, formatPence } from '@/lib/event-packages'
 import { eventPhase, formatWhen, publicLabel, toLocalInput } from '@/lib/events'
-import { stripeConfigured } from '@/lib/stripe'
+import { eventSalesOpen } from '@/lib/sales'
 import { planLimits, type Plan } from '@/lib/plans'
 import { requireOwner } from '@/lib/owner'
 
@@ -77,7 +77,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     <div className="grid gap-6">
       <Link href="/app/events" className="action-quiet w-fit !px-0"><ArrowLeft size={18} />Events</Link>
       {/* eslint-disable-next-line @next/next/no-img-element -- already re-encoded and sized by the server */}
-      {event.coverUrl && <img src={event.coverUrl} alt="" width={1280} height={640} className="aspect-[3/1] w-full rounded-[var(--radius)] object-cover" />}
+      {event.coverUrl && <img src={event.coverUrl} alt="" width={1280} height={640} className="event-dashboard-cover" />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="overline">{formatWhen(event.startsAt)}{event.venue ? ` · ${event.venue}` : ''}</p>
@@ -117,7 +117,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
   // Plain render helpers (not components): they share this page's data through the closure.
   function overview() {
-    const paymentsOn = stripeConfigured()
+    const paymentsOn = eventSalesOpen()
     const steps = [
       { done: active.length > 0, text: 'Add your attendees (or spare tags for walk-ups)', href: `${base}?tab=attendees` },
       { done: false, text: 'Print badges, or download the badge CSV for your printer', href: `${base}?tab=badges` },

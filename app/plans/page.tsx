@@ -52,8 +52,8 @@ export default function PlansPage() {
             {EVENT_PACKAGES.map((p) => (
               <article key={p.key} className="rounded-[20px] border border-[var(--line)] bg-[var(--surface-strong)] p-6">
                 <h3 className="font-extrabold">{p.name}</h3>
-                <p className="mt-3 text-4xl font-extrabold tracking-[-.05em]">{formatPence(p.pricePence)}</p>
-                <p className="mt-1 text-sm text-[var(--muted)]">per event</p>
+                <p className="mt-3 text-4xl font-extrabold tracking-[-.05em]">{paymentsOn ? formatPence(p.pricePence) : 'Soon'}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{paymentsOn ? 'per event' : 'publishing opens soon'}</p>
               </article>
             ))}
           </div>

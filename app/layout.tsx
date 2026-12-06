@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
-import { DemoBanner } from '@/components/DemoBanner'
+import './ui-refresh.css'
 import { Toaster } from '@/components/Toaster'
 
 const geist = localFont({
@@ -10,7 +10,11 @@ const geist = localFont({
   variable: '--font-geist',
 })
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL
+
 export const metadata: Metadata = {
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  openGraph: { siteName: 'ScanMe', type: 'website', locale: 'en_GB' },
   title: {
     default: 'ScanMe | Make networking more purposeful',
     template: '%s | ScanMe',
@@ -31,7 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
-      <body className={`${geist.className} antialiased`}><Toaster><DemoBanner />{children}</Toaster></body>
+      <body className={`${geist.className} antialiased`}><Toaster>{children}</Toaster></body>
     </html>
   )
 }

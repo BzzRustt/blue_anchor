@@ -37,6 +37,11 @@ export function proxy(request: NextRequest) {
     }
   }
 
+  // Design mockups are for development only: not served on the live site.
+  if (process.env.NODE_ENV === 'production' && pathname.startsWith('/prototype')) {
+    return withSecurityHeaders(NextResponse.rewrite(new URL('/_404', request.url)))
+  }
+
   if (PROBE_ROUTES.has(pathname)) {
     return withSecurityHeaders(NextResponse.rewrite(new URL('/_404', request.url)))
   }
