@@ -208,9 +208,11 @@ export async function deleteAccount(formData: FormData) {
 }
 
 /** Start Pro through Stripe Checkout. The plan changes only when the signed webhook confirms it. */
-export async function startPro() {
+export async function startPro(formData: FormData) {
   const user = await owner()
   if (!proSalesOpen()) redirect('/app/profile?error=payments') // new Pro sales are off (default): checked here, not only in the UI
+  if (formData.get('consent') !== 'on') redirect('/app/profile?error=consent') // immediate-start / cancellation-right agreement, checked on the server too
+  await withOwnerDb(user.id, (db) => db.insert(schema.auditLog).values({ userId: user.id, action: 'checkout_consent_pro' }))
   const [row] = await withOwnerDb(user.id, (db) => db.select({ customer: schema.users.stripeCustomerId, plan: schema.users.plan }).from(schema.users).where(eq(schema.users.id, user.id)).limit(1))
   if (row?.plan !== 'free') redirect('/app/profile')
   // Ask Stripe, not just our own plan column: a webhook still in flight, another tab, or a retry after the 2-minute key window must not create a second subscription.

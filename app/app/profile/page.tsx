@@ -14,6 +14,7 @@ import { ProfilePreview } from '@/components/workspace/ProfilePreview'
 import { getModeState } from '@/lib/mode-queries'
 import { buildBlocks, isModeKey, MODE_INFO, MODE_KEYS, type ModeKey } from '@/lib/modes'
 import type { VisitorExperience } from '@/lib/product'
+import { CheckoutConsent } from '@/components/CheckoutConsent'
 import { requireOwner } from '@/lib/owner'
 import { ownerSummary } from '@/lib/product'
 
@@ -26,6 +27,7 @@ function Group({ title, hint, children }: { title: string; hint: string; childre
 const ERRORS: Record<string, string> = {
   handle: 'That nickname is already taken. Try another.',
   payments: 'Payments are not available right now. Please try again later.',
+  consent: 'Please tick the box to confirm you want Pro to start straight away. Nothing has been charged.',
   photo: 'Choose a photo to upload.',
   photo_size: 'That photo is too large. Use one under 5 MB.',
   photo_type: 'That file isn’t a photo we can use. Upload a JPEG, PNG or WebP image.',
@@ -109,7 +111,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <div className="max-h-[620px] overflow-y-auto rounded-[var(--radius)] p-1"><ProfilePreview key={JSON.stringify(ps.owner)} mode={previewMode} config={ps.config} owner={ps.owner} blocks={previewBlocks} slug={ps.code?.slug ?? ''} /></div>
             <p className="text-xs text-[var(--muted)]">Preview only. Your Mode decides which details are shown.</p>
           </div>
-          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proSalesOpen() && <form action={startPro} className="mt-5"><button className="action-primary w-full">Upgrade to Pro</button></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
+          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proSalesOpen() && <form action={startPro} className="mt-5 grid gap-3"><CheckoutConsent what="Pro" /><button className="action-primary w-full">Upgrade to Pro</button></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
           <div className="soft-card p-5"><h2 className="font-extrabold">Account</h2><p className="mt-2 break-all text-sm text-[var(--muted)]">{owner.email}</p>{code && <p className="mt-2 text-sm text-[var(--muted)]">Your code <span className="font-mono font-bold text-[var(--ink)]">{code.slug.toUpperCase()}</span></p>}<div className="mt-4 grid gap-2"><Link href="/app/settings" className="action-secondary w-full justify-center"><GearSix size={17} />Settings, your data and account</Link><SignOutButton /></div></div>
         </aside>
       </div>

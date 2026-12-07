@@ -451,8 +451,10 @@ export async function startPublish(formData: FormData) {
   if (!pkg) return fail(here, 'invalid')
   // New paid-event sales are off by default; checked here so a direct form post cannot bypass the UI.
   if (!eventSalesOpen()) return fail(here, 'payments_off')
+  if (formData.get('consent') !== 'on') return fail(here, 'consent') // immediate-start / cancellation-right agreement, checked on the server too
 
   const userId = session.user.id
+  await withOwnerDb(userId, (db) => db.insert(schema.auditLog).values({ userId, eventId, action: `checkout_consent_${pkg.key}` }))
   const purchase = await withOwnerDb(userId, async (db) => {
     const [event] = await db.select({ id: schema.events.id, name: schema.events.name, status: schema.events.status, capacity: schema.events.capacity })
       .from(schema.events).where(and(eq(schema.events.id, eventId), eq(schema.events.userId, userId))).limit(1)

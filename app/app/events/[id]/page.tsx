@@ -14,6 +14,7 @@ import { EVENT_PACKAGES, formatPence } from '@/lib/event-packages'
 import { eventPhase, formatWhen, publicLabel, toLocalInput } from '@/lib/events'
 import { eventSalesOpen } from '@/lib/sales'
 import { planLimits, type Plan } from '@/lib/plans'
+import { CheckoutConsent } from '@/components/CheckoutConsent'
 import { requireOwner } from '@/lib/owner'
 
 const errors: Record<string, string> = {
@@ -24,6 +25,7 @@ const errors: Record<string, string> = {
   invalid: 'Something in the form was missing or too long.',
   not_found: 'That event could not be found.',
   payments_off: 'Payments are not switched on yet, so this event cannot be published. Nothing has been charged.',
+  consent: 'Please tick the box to confirm you want this to start straight away. Nothing has been charged.',
   cancelled: 'Payment was cancelled. Nothing has been charged.',
   dates: 'The event must end after it starts, and networking cannot open after it ends.',
   confirm_name: 'The name you typed did not match, so the event was not cancelled.',
@@ -159,7 +161,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             <form action={startPublish} className="grid gap-3 sm:grid-cols-3">
               <input type="hidden" name="eventId" value={event.id} />
               {EVENT_PACKAGES.map((pkg, index) => <label key={pkg.key} className="soft-card flex cursor-pointer items-center gap-3 p-4"><input type="radio" name="package" value={pkg.key} defaultChecked={index === 0} /><span><span className="block text-sm font-extrabold">{pkg.name}</span><span className="text-sm text-[var(--muted)]">{formatPence(pkg.pricePence)}</span></span></label>)}
-              <p className="text-xs leading-5 text-[var(--muted)] sm:col-span-3">By paying you agree to our <Link href="/terms#refunds" className="font-bold underline">Terms</Link>, including how cancellation and refunds work.</p>
+              <CheckoutConsent what="publishing" />
               <button className="action-primary sm:col-span-3" disabled={!paymentsOn}>{paymentsOn ? 'Pay and publish' : 'Payments not switched on yet'}</button>
             </form>
           </section>
@@ -170,6 +172,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             <form action={startPublish} className="mt-4 grid gap-3 sm:grid-cols-3">
               <input type="hidden" name="eventId" value={event.id} />
               {EVENT_PACKAGES.filter((pkg) => pkg.capacity > cap).map((pkg, index) => <label key={pkg.key} className="soft-card flex cursor-pointer items-center gap-3 p-4"><input type="radio" name="package" value={pkg.key} defaultChecked={index === 0} /><span><span className="block text-sm font-extrabold">{pkg.name}</span><span className="text-sm text-[var(--muted)]">{formatPence(pkg.pricePence)}</span></span></label>)}
+              {EVENT_PACKAGES.some((pkg) => pkg.capacity > cap) && <CheckoutConsent what="the extra places" />}
               {EVENT_PACKAGES.some((pkg) => pkg.capacity > cap)
                 ? <button className="action-primary sm:col-span-3" disabled={!paymentsOn}>{paymentsOn ? 'Pay and add places' : 'Payments not switched on yet'}</button>
                 : <p className="text-sm text-[var(--muted)] sm:col-span-3">You have the largest package. Contact us for more.</p>}
