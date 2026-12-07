@@ -25,7 +25,7 @@ test('intro eligibility: before deadline and never redeemed only', () => {
 })
 
 test('legal gate stays closed while operator facts are empty, opens only when all are set', () => {
-  assert.ok(legalGaps().includes('operator'))
+  assert.ok(legalGaps({}).includes('operator'))
   const all = { operator: 'x', icoNumber: 'x', privacyEmail: 'x', safetyEmail: 'x', cancellationEmail: 'x', effectiveDate: 'x', termsVersion: 'x' }
   assert.deepEqual(legalGaps(all), [])
   assert.deepEqual(legalGaps({ ...all, termsVersion: ' ' }), ['termsVersion'])
