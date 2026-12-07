@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const tabs = [{ href: '/app/profile', label: 'Your details' }, { href: '/app/settings', label: 'Plan & account' }] as const
+const tabs = [{ href: '/app/profile', label: 'Your details' }, { href: '/app/settings', label: 'Settings' }] as const
 
 /** The switch between Profile and Settings. It sits on both pages, so it never disappears when you change side. */
 export function ProfileTabs() {

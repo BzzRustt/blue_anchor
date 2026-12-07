@@ -10,7 +10,7 @@ import { ownerSummary } from '@/lib/product'
 
 const ERRORS: Record<string, string> = {
   confirm: 'To delete your account, type DELETE in the box.',
-  billing: 'We could not confirm that your subscription has stopped, so your account has not been deleted and you have not been charged anything extra. Please try again in a few minutes, or cancel from Plan & account first.',
+  billing: 'We could not confirm that your subscription has stopped, so your account has not been deleted and you have not been charged anything extra. Please try again in a few minutes, or cancel Pro from your Profile first.',
   reauth:'For your safety, sign out and sign in again, then delete your account within a day.',
 }
 

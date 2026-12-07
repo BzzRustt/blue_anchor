@@ -126,7 +126,7 @@ html[data-theme='dark'] {
 .profile-details-group > summary::-webkit-details-marker { display: none; }
 .profile-details-group > summary strong { display: block; font-size: 1rem; font-weight: 650; }
 .profile-details-group > summary small { display: block; color: var(--muted); font-size: .875rem; margin-top: 4px; font-weight: 400; }
-.profile-preview-column { min-width: 0; position: sticky; top: 82px; }
+.profile-preview-column { min-width: 0; }
 .profile-preview-column > div:nth-child(2) { order: -1; }
 .profile-details-group[open] > summary > svg { transform: rotate(180deg); }
 .profile-preview-column .visitor-card { max-width: 350px; }
@@ -166,6 +166,7 @@ html[data-theme='dark'] {
 .chart-legend i.response-key { background: var(--coral-ink); border-radius: 2px; }
 .chart-days { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: thin; padding: 0 0 5px; }
 .chart-days button { min-width: 62px; flex: 1; padding: 7px 8px; font-size: .75rem; color: var(--muted); border-radius: 7px; white-space: nowrap; }
+.chart-days:not(:has(> :nth-child(8))) button { min-width: 0; padding-inline: 0; } /* 7-day view: every label fits, centred under its point */
 .chart-days button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-strong); }
 .shop-banner { display: grid; grid-template-columns: minmax(0,1.1fr) 1fr; overflow: hidden; background: var(--coral-soft); border: 1px solid var(--coral-line); border-radius: 13px; }
 .shop-banner > div:first-child { padding: 27px; align-self: center; }

@@ -40,7 +40,7 @@ export default function PlansPage() {
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{plan.note}</p>
                 <div className="mt-6 flex items-end gap-2"><strong className="text-5xl font-extrabold tracking-[-.065em]">{plan.price}</strong><span className="pb-2 text-sm text-[var(--muted)]">{plan.unit}</span></div>
                 <div className="mt-6 grid gap-3">{plan.features.map((feature) => <p key={feature} className="flex items-center gap-3 text-sm text-[var(--muted)]"><Check size={18} weight="bold" className="shrink-0 text-[var(--accent)]" />{feature}</p>)}</div>
-                <div className="mt-auto pt-8">{plan.featured ? (proOn && <Link className="action-primary w-full" href="/app/profile">Upgrade in your Profile</Link>) : <Link className="action-secondary w-full" href="/signup">Start free</Link>}</div>
+                <div className="mt-auto pt-8">{plan.featured ? (proOn && <Link className="action-primary w-full" href="/app/profile#plan">Upgrade in your Profile</Link>) : <Link className="action-secondary w-full" href="/signup">Start free</Link>}</div>
               </article>
             ))}
           </div>
