@@ -130,6 +130,9 @@ test('Pro checkout body carries the coupon only when one is given', () => {
   const base = { userId: 'u1', email: 'a@b.co', customerId: null, priceId: 'price_m', successUrl: 'https://x/ok', cancelUrl: 'https://x/no' }
   assert.equal(proCheckoutBody({ ...base, couponId: 'coupon_1' }).get('discounts[0][coupon]'), 'coupon_1')
   assert.equal(proCheckoutBody(base).get('discounts[0][coupon]'), null)
+  // promotion-code box only when no automatic discount (Stripe refuses both)
+  assert.equal(proCheckoutBody(base).get('allow_promotion_codes'), 'true')
+  assert.equal(proCheckoutBody({ ...base, couponId: 'coupon_1' }).get('allow_promotion_codes'), null)
 })
 test('top-ups: sensible sizes and prices, capped total', () => {
   assert.deepEqual(TOP_UPS.map((t) => [t.key, t.places, t.pricePence]), [['t25', 25, 1500], ['t100', 100, 4500]])

@@ -53,6 +53,7 @@ export function checkoutBody(input: { amountPence: number; currency: string; pro
     client_reference_id: input.purchaseId,
     // Gives the organiser a Stripe invoice/receipt. Deliberately NO automatic_tax / VAT settings here: that needs the accountant's decision first.
     'invoice_creation[enabled]': 'true',
+    allow_promotion_codes: 'true',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': input.currency,
     'line_items[0][price_data][unit_amount]': String(input.amountPence),
@@ -72,7 +73,9 @@ export function proCheckoutBody(input: { userId: string; email: string; customer
     'subscription_data[metadata][user_id]': input.userId,
   })
   // Introductory first month: a once-only Stripe coupon, applied to the first invoice only.
+  // Stripe allows either an automatic discount or a promotion-code box, never both.
   if (input.couponId) body.set('discounts[0][coupon]', input.couponId)
+  else body.set('allow_promotion_codes', 'true')
   if (input.customerId) body.set('customer', input.customerId)
   else body.set('customer_email', input.email)
   return body
