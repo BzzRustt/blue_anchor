@@ -4,9 +4,9 @@
  * Public event prices stay undiscounted. The assisted company pilot is a manual offer, never self-service checkout.
  * VAT is an open owner decision: nothing here adds tax, and prices are shown as the final consumer price.
  */
-export { EVENT_PACKAGES, findPackage, formatPence } from './event-packages.ts'
+export { EVENT_PACKAGES, TOP_UPS, TOP_UP_MAX_CAPACITY, findPackage, findTopUp, formatPence } from './event-packages.ts'
 
-export const PRO = { monthlyPence: 900, introFirstInvoicePence: 450, currency: 'gbp', interval: 'month' } as const
+export const PRO = { monthlyPence: 900, annualPence: 9000, introFirstInvoicePence: 450, currency: 'gbp', interval: 'month' } as const
 export const ASSISTED_PILOT = { pricePence: 14900, selfService: false } as const
 
 /**

@@ -63,11 +63,11 @@ test('headers carry the pinned version and idempotency key', () => {
 })
 test('pro idempotency key is stable inside a 10-minute window and changes after it', () => {
   const t = 1_700_000_040_000 // start of a 2-minute window
-  assert.equal(proIdempotencyKey('u1', null, t), proIdempotencyKey('u1', null, t + 60_000))
-  assert.notEqual(proIdempotencyKey('u1', null, t), proIdempotencyKey('u1', null, t + 120_000))
-  assert.notEqual(proIdempotencyKey('u1', null, t), proIdempotencyKey('u2', null, t))
-  assert.notEqual(proIdempotencyKey('u1', null, t), proIdempotencyKey('u1', 'cus_1', t))
-  assert.ok(proIdempotencyKey('u1', null, t).includes('_new_'))
+  assert.equal(proIdempotencyKey('u1', null, 'month', false, t), proIdempotencyKey('u1', null, 'month', false, t + 60_000))
+  assert.notEqual(proIdempotencyKey('u1', null, 'month', false, t), proIdempotencyKey('u1', null, 'month', false, t + 120_000))
+  assert.notEqual(proIdempotencyKey('u1', null, 'month', false, t), proIdempotencyKey('u2', null, 'month', false, t))
+  assert.notEqual(proIdempotencyKey('u1', null, 'month', false, t), proIdempotencyKey('u1', 'cus_1', 'month', false, t))
+  assert.ok(proIdempotencyKey('u1', null, 'month', false, t).includes('_new_'))
 })
 
 // ---- handleStripeEvent: no network, no database. Stripe is a fake `fetch`, the database is a call log. ----

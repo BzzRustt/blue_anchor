@@ -12,3 +12,13 @@ export const EVENT_PACKAGES: readonly EventPackage[] = [
 
 export const findPackage = (key: string) => EVENT_PACKAGES.find((p) => p.key === key)
 export const formatPence = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`
+
+/** Extra places on an already-published event. The purchase records the NEW total capacity, so the existing confirm/refund SQL needs no change. */
+export interface TopUp { key: string; name: string; places: number; pricePence: number }
+export const TOP_UPS: readonly TopUp[] = [
+  { key: 't25', name: '+25 places', places: 25, pricePence: 1500 },
+  { key: 't100', name: '+100 places', places: 100, pricePence: 4500 },
+]
+/** Top-ups stop here; above this, talk to us. */
+export const TOP_UP_MAX_CAPACITY = 1000
+export const findTopUp = (key: string) => TOP_UPS.find((t) => t.key === key)

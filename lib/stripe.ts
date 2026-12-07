@@ -37,7 +37,13 @@ export const stripeHeaders = (key: string, idempotencyKey?: string): Record<stri
  * Pro checkout key: one per user and customer per 2-minute window. A double click or retry inside the window gets
  * the same session back instead of creating a second; after the window a fresh attempt is allowed.
  */
-export const proIdempotencyKey = (userId: string, customerId: string | null, nowMs = Date.now()) => `pro_${userId}_${customerId ?? 'new'}_${Math.floor(nowMs / 120_000)}`
+export const proIdempotencyKey = (userId: string, customerId: string | null, interval: ProInterval = 'month', discounted = false, nowMs = Date.now()) => `pro_${interval}${discounted ? 'd' : ''}_${userId}_${customerId ?? 'new'}_${Math.floor(nowMs / 120_000)}`
+
+export type ProInterval = 'month' | 'year'
+/** The Stripe price ids that grant Pro: monthly, plus annual when it is configured. */
+export const proPriceIds = () => [process.env.STRIPE_PRO_PRICE_ID, process.env.STRIPE_PRO_ANNUAL_PRICE_ID].filter((id): id is string => Boolean(id))
+/** The price to charge for an interval, or null if that interval is not configured. */
+export const proPriceFor = (interval: ProInterval) => (interval === 'year' ? process.env.STRIPE_PRO_ANNUAL_PRICE_ID : process.env.STRIPE_PRO_PRICE_ID) || null
 
 export function checkoutBody(input: { amountPence: number; currency: string; productName: string; purchaseId: string; successUrl: string; cancelUrl: string }) {
   return new URLSearchParams({
@@ -54,7 +60,7 @@ export function checkoutBody(input: { amountPence: number; currency: string; pro
   })
 }
 
-export function proCheckoutBody(input: { userId: string; email: string; customerId: string | null; priceId: string; successUrl: string; cancelUrl: string }) {
+export function proCheckoutBody(input: { userId: string; email: string; customerId: string | null; priceId: string; couponId?: string | null; successUrl: string; cancelUrl: string }) {
   const body = new URLSearchParams({
     mode: 'subscription',
     success_url: input.successUrl,
@@ -65,6 +71,8 @@ export function proCheckoutBody(input: { userId: string; email: string; customer
     // Lets customer.subscription.updated activate Pro later (3-D Secure / delayed payment) without the checkout event.
     'subscription_data[metadata][user_id]': input.userId,
   })
+  // Introductory first month: a once-only Stripe coupon, applied to the first invoice only.
+  if (input.couponId) body.set('discounts[0][coupon]', input.couponId)
   if (input.customerId) body.set('customer', input.customerId)
   else body.set('customer_email', input.email)
   return body
@@ -102,9 +110,11 @@ export async function createCheckoutSession(input: Parameters<typeof checkoutBod
 export const proConfigured = () => stripeConfigured() && Boolean(process.env.STRIPE_PRO_PRICE_ID)
 
 /** Pro subscription checkout. client_reference_id carries the account id back to the webhook. */
-export async function createProCheckout(input: { userId: string; email: string; customerId: string | null; successUrl: string; cancelUrl: string }) {
-  if (!proConfigured()) return null
-  const json = await stripePost('checkout/sessions', proCheckoutBody({ ...input, priceId: process.env.STRIPE_PRO_PRICE_ID! }), proIdempotencyKey(input.userId, input.customerId))
+export async function createProCheckout(input: { userId: string; email: string; customerId: string | null; interval?: ProInterval; couponId?: string | null; successUrl: string; cancelUrl: string }) {
+  const interval = input.interval ?? 'month'
+  const priceId = proPriceFor(interval)
+  if (!proConfigured() || !priceId) return null
+  const json = await stripePost('checkout/sessions', proCheckoutBody({ ...input, priceId }), proIdempotencyKey(input.userId, input.customerId, interval, Boolean(input.couponId)))
   return typeof json?.url === 'string' ? json.url : null
 }
 
@@ -196,10 +206,10 @@ export async function customerHasLiveSubscription(customerId: string, key: strin
   const j = await stripeGet(`subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=100`, key, fetchImpl)
   if (!j || !Array.isArray(j.data)) return null
   // Only Pro subscriptions count. ponytail: if STRIPE_PRO_PRICE_ID is unset, any live subscription counts.
-  const priceId = process.env.STRIPE_PRO_PRICE_ID
+  const proIds = proPriceIds()
   return j.data.some((s) => {
     const sub = s as { status?: string; items?: { data?: { price?: { id?: string } }[] } }
-    return LIVE.includes(sub.status ?? '') && (!priceId || (sub.items?.data ?? []).some((i) => i.price?.id === priceId))
+    return LIVE.includes(sub.status ?? '') && (!proIds.length || (sub.items?.data ?? []).some((i) => proIds.includes(i.price?.id ?? '')))
   })
 }
 
@@ -312,8 +322,8 @@ export async function handleStripeEvent(event: StripeEvent, deps: StripeDeps): P
       if (!s) return retry
       if (s.status === 'incomplete') return retry // 3-D Secure / payment still in progress: Stripe retries
       // Same rule as deactivation: only the Pro price grants Pro (any price when STRIPE_PRO_PRICE_ID is unset).
-      const priceId = process.env.STRIPE_PRO_PRICE_ID
-      const onProPrice = !priceId || s.priceIds.includes(priceId)
+      const proIds = proPriceIds()
+      const onProPrice = !proIds.length || s.priceIds.some((p) => proIds.includes(p))
       if (LIVE.includes(s.status) && onProPrice) await deps.activatePro(action.userId, action.customerId)
       else (deps.warn ?? console.warn)(`[stripe] ${event.type} event ${event.id ?? '-'} subscription not Pro (status ${s.status}, on Pro price: ${onProPrice}), Pro not activated`)
       break

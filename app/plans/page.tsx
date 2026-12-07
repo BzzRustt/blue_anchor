@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { CalendarCheck, Check, Sparkle, UsersThree } from '@phosphor-icons/react/dist/ssr'
 import { MarketingFooter } from '@/components/MarketingFooter'
 import { MarketingHeader } from '@/components/MarketingHeader'
-import { EVENT_PACKAGES, PRO, formatPence, formatUkDeadline, introEligible, introWindow } from '@/lib/pricing'
-import { eventSalesOpen, proSalesOpen } from '@/lib/sales'
+import { EVENT_PACKAGES, PRO, TOP_UPS, formatPence, formatUkDeadline } from '@/lib/pricing'
+import { eventSalesOpen, introOfferFor, proSalesOpen } from '@/lib/sales'
 
 export const metadata: Metadata = { title: 'Plans' }
 // Reads payment settings at request time, so the page always agrees with the Profile page.
@@ -20,8 +20,8 @@ export default function PlansPage() {
   // Same switches the server actions enforce, so what this page shows is what can actually be bought.
   const proOn = proSalesOpen()
   const paymentsOn = eventSalesOpen()
-  const intro = introWindow()
-  const introOn = proOn && introEligible({ now: new Date(), redeemedAt: null, window: intro })
+  const intro = introOfferFor(null) // what a brand-new account would be offered
+  const annualOn = proOn && Boolean(process.env.STRIPE_PRO_ANNUAL_PRICE_ID)
   return (
     <>
       <MarketingHeader />
@@ -30,7 +30,8 @@ export default function PlansPage() {
           <h1 className="text-5xl font-extrabold leading-none tracking-[-.065em] md:text-7xl">Start free.</h1>
           <p className="mt-4 text-lg text-[var(--muted)]">One account for your personal code and your events. No ads, ever.</p>
           <p className="mt-2 text-sm text-[var(--muted)]">{proOn ? 'Everyone starts on Free. Upgrade to Pro any time from your Profile.' : 'Pro is not open yet. Everyone starts on Free.'}</p>
-          {introOn && intro && <p className="mt-2 text-sm font-semibold text-[var(--ink)]">Introductory price. {formatPence(PRO.introFirstInvoicePence)} for your first month, then {formatPence(PRO.monthlyPence)} a month until cancelled. For new Pro subscribers who sign up by {formatUkDeadline(intro.endsAt)} (UK time).</p>}
+          {intro && <p className="mt-2 text-sm font-semibold text-[var(--ink)]">Introductory price. {formatPence(PRO.introFirstInvoicePence)} for your first month, then {formatPence(PRO.monthlyPence)} a month until cancelled. Monthly plan only, for new Pro subscribers who sign up by {formatUkDeadline(intro.endsAt)} (UK time).</p>}
+          {annualOn && <p className="mt-2 text-sm text-[var(--muted)]">Prefer to pay yearly? Pro is {formatPence(PRO.annualPence)} a year, which is two months free.</p>}
           <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-2">
             {plans(proOn).map((plan) => (
               <article key={plan.name} className={`flex flex-col rounded-[20px] border p-7 md:p-8 ${plan.featured ? 'border-[var(--accent)] bg-[var(--accent-soft)] shadow-[var(--shadow)]' : 'border-[var(--line)] bg-[var(--surface-strong)]'}`}>
@@ -57,6 +58,7 @@ export default function PlansPage() {
               </article>
             ))}
           </div>
+          {paymentsOn && <p className="mt-4 text-sm text-[var(--muted)]">Need a few more places later? Top up a published event: {TOP_UPS.map((t) => `${t.name} for ${formatPence(t.pricePence)}`).join(', ')}.</p>}
           <p className="mt-3 text-xs text-[var(--faint)]">{paymentsOn ? 'Prices are in pounds sterling. Paying publishes the event straight away; see our Terms for refunds and cancellation.' : 'Payments are not switched on yet.'}</p>
         </section>
       </main>

@@ -1,6 +1,6 @@
 'use server'
 
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import sharp from 'sharp'
@@ -19,7 +19,7 @@ import {
 } from '@/lib/events'
 import { newAccessToken } from '@/lib/attendee-access'
 import { appBaseUrl } from '@/lib/event-queries'
-import { findPackage } from '@/lib/event-packages'
+import { findPackage, findTopUp, TOP_UP_MAX_CAPACITY } from '@/lib/event-packages'
 import { requireOwner } from '@/lib/owner'
 import { imageKind, PHOTO_MAX_BYTES } from '@/lib/profile-rules'
 import { createCheckoutSession } from '@/lib/stripe'
@@ -447,33 +447,46 @@ export async function startPublish(formData: FormData) {
   const eventId = String(formData.get('eventId') ?? '')
   if (!uuid.safeParse(eventId).success) redirect('/app/events')
   const here = `/app/events/${eventId}`
-  const pkg = findPackage(String(formData.get('package') ?? ''))
-  if (!pkg) return fail(here, 'invalid')
+  const choice = String(formData.get('package') ?? '')
+  const topUp = findTopUp(choice)
+  const base = findPackage(choice)
+  if (!base && !topUp) return fail(here, 'invalid')
   // New paid-event sales are off by default; checked here so a direct form post cannot bypass the UI.
   if (!eventSalesOpen()) return fail(here, 'payments_off')
   if (formData.get('consent') !== 'on') return fail(here, 'consent') // immediate-start / cancellation-right agreement, checked on the server too
 
   const userId = session.user.id
-  await withOwnerDb(userId, (db) => db.insert(schema.auditLog).values({ userId, eventId, action: `checkout_consent_${pkg.key}` }))
+  await withOwnerDb(userId, (db) => db.insert(schema.auditLog).values({ userId, eventId, action: `checkout_consent_${(topUp ?? base)!.key}` }))
   const purchase = await withOwnerDb(userId, async (db) => {
     const [event] = await db.select({ id: schema.events.id, name: schema.events.name, status: schema.events.status, capacity: schema.events.capacity })
       .from(schema.events).where(and(eq(schema.events.id, eventId), eq(schema.events.userId, userId))).limit(1)
     // Published events can buy a bigger package (capacity upgrade); confirmation keeps the larger capacity.
     if (!event || event.status === 'cancelled') return null
     // The page only offers bigger packages; enforce it here too. Upgrades currently charge the full higher tier (policy pending).
-    if (event.status === 'published' && event.capacity !== null && pkg.capacity <= event.capacity) return 'not_bigger' as const
+    // A top-up adds places to a published event: the purchase records the NEW total, so confirmation (greatest of old and new) and refunds (largest remaining paid) keep working unchanged.
+    if (topUp && (event.status !== 'published' || event.capacity === null || event.capacity + topUp.places > TOP_UP_MAX_CAPACITY)) return 'not_bigger' as const
+    const pkg = topUp
+      ? { key: topUp.key, name: topUp.name, capacity: event.capacity! + topUp.places, pricePence: topUp.pricePence }
+      : base!
+    if (!topUp && event.status === 'published' && event.capacity !== null && pkg.capacity <= event.capacity) return 'not_bigger' as const
+    // Only one unpaid purchase per event at a time, so two open checkouts can never both be computed from the same starting capacity.
+    const [other] = await db.select({ id: schema.eventPurchases.id }).from(schema.eventPurchases)
+      .where(and(eq(schema.eventPurchases.eventId, eventId), eq(schema.eventPurchases.userId, userId), eq(schema.eventPurchases.status, 'pending'), ne(schema.eventPurchases.packageKey, pkg.key))).limit(1)
+    if (other && topUp) return 'busy' as const
     // One open purchase per event and package: a double click or second tab reuses it instead of piling up pending rows.
-    const [open] = await db.select({ id: schema.eventPurchases.id }).from(schema.eventPurchases)
+    const [open] = await db.select({ id: schema.eventPurchases.id, capacity: schema.eventPurchases.capacity }).from(schema.eventPurchases)
       .where(and(eq(schema.eventPurchases.eventId, eventId), eq(schema.eventPurchases.userId, userId), eq(schema.eventPurchases.packageKey, pkg.key), eq(schema.eventPurchases.status, 'pending'))).limit(1)
-    if (open) return { id: open.id, name: event.name }
+    if (open && open.capacity === pkg.capacity) return { id: open.id, name: event.name, pkg }
     const [row] = await db.insert(schema.eventPurchases).values({
       eventId, userId, packageKey: pkg.key, capacity: pkg.capacity, amountPence: pkg.pricePence,
     }).returning({ id: schema.eventPurchases.id })
     if (event.status !== 'published') await db.execute(sql`select event_set_status(${eventId}::uuid, 'awaiting_payment')`)
-    return { id: row.id, name: event.name }
+    return { id: row.id, name: event.name, pkg }
   })
   if (!purchase) return fail(here, 'not_found')
   if (purchase === 'not_bigger') return fail(here, 'invalid')
+  if (purchase === 'busy') return fail(here, 'busy')
+  const pkg = purchase.pkg
 
   const checkout = await createCheckoutSession({
     amountPence: pkg.pricePence, currency: 'gbp', productName: `${purchase.name} – ${pkg.name}`, purchaseId: purchase.id,

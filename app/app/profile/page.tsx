@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { ArrowSquareOut, CaretDown, Check, Eye, GearSix } from '@phosphor-icons/react/dist/ssr'
 import { openBilling, removePhoto, saveProfile, startPro, uploadPhoto } from '@/app/app/actions'
 import { DirtyForm, SaveButton } from '@/components/DirtyForm'
-import { proSalesOpen } from '@/lib/sales'
+import { introOfferFor, proSalesOpen } from '@/lib/sales'
 import { SignOutButton } from '@/components/workspace/SignOutButton'
 import { PageIntro } from '@/components/workspace/PageIntro'
 import { ProfileTabs } from '@/components/workspace/ProfileTabs'
@@ -15,6 +15,7 @@ import { getModeState } from '@/lib/mode-queries'
 import { buildBlocks, isModeKey, MODE_INFO, MODE_KEYS, type ModeKey } from '@/lib/modes'
 import type { VisitorExperience } from '@/lib/product'
 import { CheckoutConsent } from '@/components/CheckoutConsent'
+import { PRO, formatPence, formatUkDeadline } from '@/lib/pricing'
 import { requireOwner } from '@/lib/owner'
 import { ownerSummary } from '@/lib/product'
 
@@ -43,6 +44,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     ownerSummary(session.user.id),
   ])
   const active: ModeKey | null = live && isModeKey(live.mode) ? live.mode : null
+  const intro = owner.plan === 'free' ? introOfferFor(owner.stripeCustomerId) : null // introductory first month, monthly only, once per account
   // The preview follows draft profile edits without changing the active Mode.
   const previewMode: ModeKey = query.pm && isModeKey(query.pm) ? query.pm : (active ?? 'basic')
   const ps = await getModeState(session.user.id, previewMode)
@@ -111,7 +113,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <div className="max-h-[620px] overflow-y-auto rounded-[var(--radius)] p-1"><ProfilePreview key={JSON.stringify(ps.owner)} mode={previewMode} config={ps.config} owner={ps.owner} blocks={previewBlocks} slug={ps.code?.slug ?? ''} /></div>
             <p className="text-xs text-[var(--muted)]">Preview only. Your Mode decides which details are shown.</p>
           </div>
-          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proSalesOpen() && <form action={startPro} className="mt-5 grid gap-3"><CheckoutConsent what="Pro" /><button className="action-primary w-full">Upgrade to Pro</button></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
+          <div className="soft-card p-5"><h2 className="font-extrabold">Your plan</h2><p className="mt-2 text-3xl font-extrabold">{owner.plan === 'free' ? 'Free' : 'Pro'}</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{owner.plan === 'free' ? 'Basic, Networking and Incognito Modes. Pro adds Creator and Portfolio.' : 'Every Mode, including Creator and Portfolio.'}</p>{query.pro && owner.plan === 'free' && <p className="mt-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. Pro switches on as soon as Stripe confirms the payment; refresh in a moment.</p>}{owner.plan === 'free' && proSalesOpen() && <form action={startPro} className="mt-5 grid gap-3"><CheckoutConsent what="Pro" />{intro && <p className="text-sm font-bold text-[var(--accent-strong)]">Introductory offer: {formatPence(PRO.introFirstInvoicePence)} for your first month on monthly, then {formatPence(PRO.monthlyPence)} a month until cancelled. Ends {formatUkDeadline(intro.endsAt)} (UK time).</p>}<button name="interval" value="month" className="action-primary w-full">{intro ? `Monthly: ${formatPence(PRO.introFirstInvoicePence)} first month, then ${formatPence(PRO.monthlyPence)}` : `Monthly: ${formatPence(PRO.monthlyPence)} a month`}</button>{process.env.STRIPE_PRO_ANNUAL_PRICE_ID && <button name="interval" value="year" className="action-secondary w-full">Annual: {formatPence(PRO.annualPence)} a year</button>}<p className="text-xs text-[var(--muted)]">Renews until you cancel. Cancel any time from Manage or cancel Pro.</p></form>}{owner.plan !== 'free' && owner.stripeCustomerId && <form action={openBilling} className="mt-5"><button className="action-secondary w-full">Manage or cancel Pro</button></form>}<Link href="/plans" className="action-secondary mt-3 w-full">Compare plans <ArrowSquareOut size={17} /></Link></div>
           <div className="soft-card p-5"><h2 className="font-extrabold">Account</h2><p className="mt-2 break-all text-sm text-[var(--muted)]">{owner.email}</p>{code && <p className="mt-2 text-sm text-[var(--muted)]">Your code <span className="font-mono font-bold text-[var(--ink)]">{code.slug.toUpperCase()}</span></p>}<div className="mt-4 grid gap-2"><Link href="/app/settings" className="action-secondary w-full justify-center"><GearSix size={17} />Settings, your data and account</Link><SignOutButton /></div></div>
         </aside>
       </div>

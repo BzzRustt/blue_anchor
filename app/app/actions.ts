@@ -10,8 +10,8 @@ import { auth, billingClosedFor } from '@/lib/auth-server'
 import { headers } from 'next/headers'
 import { schema, withOwnerDb } from '@/lib/db'
 import { appBaseUrl } from '@/lib/event-queries'
-import { createBillingPortal, createProCheckout, hasOpenSubscription } from '@/lib/stripe'
-import { proSalesOpen } from '@/lib/sales'
+import { createBillingPortal, createProCheckout, hasOpenSubscription, proPriceFor } from '@/lib/stripe'
+import { introOfferFor, proSalesOpen } from '@/lib/sales'
 
 async function owner() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -218,7 +218,11 @@ export async function startPro(formData: FormData) {
   // Ask Stripe, not just our own plan column: a webhook still in flight, another tab, or a retry after the 2-minute key window must not create a second subscription.
   const existing = await hasOpenSubscription(user.id, row.customer)
   if (existing !== false) redirect(existing ? '/app/profile?pro=1' : '/app/profile?error=payments')
-  const url = await createProCheckout({ userId: user.id, email: user.email, customerId: row.customer, successUrl: `${appBaseUrl()}/app/profile?pro=1`, cancelUrl: `${appBaseUrl()}/app/profile` })
+  // Monthly or annual. The introductory first month applies to monthly only, once per account, and only while the offer window is open.
+  const interval = formData.get('interval') === 'year' ? 'year' as const : 'month' as const
+  if (!proPriceFor(interval)) redirect('/app/profile?error=payments')
+  const intro = interval === 'month' ? introOfferFor(row.customer) : null
+  const url = await createProCheckout({ userId: user.id, email: user.email, customerId: row.customer, interval, couponId: intro?.couponId, successUrl: `${appBaseUrl()}/app/profile?pro=1`, cancelUrl: `${appBaseUrl()}/app/profile` })
   redirect(url ?? '/app/profile?error=payments')
 }
 

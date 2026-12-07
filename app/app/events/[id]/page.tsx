@@ -10,7 +10,7 @@ import { CopyLinkButton } from '@/components/workspace/CopyLinkButton'
 import { PhotoUpload } from '@/components/workspace/PhotoUpload'
 import { schema, withOwnerDb } from '@/lib/db'
 import { appBaseUrl, getOwnedEvent } from '@/lib/event-queries'
-import { EVENT_PACKAGES, formatPence } from '@/lib/event-packages'
+import { EVENT_PACKAGES, TOP_UPS, TOP_UP_MAX_CAPACITY, formatPence } from '@/lib/event-packages'
 import { eventPhase, formatWhen, publicLabel, toLocalInput } from '@/lib/events'
 import { eventSalesOpen } from '@/lib/sales'
 import { planLimits, type Plan } from '@/lib/plans'
@@ -25,6 +25,7 @@ const errors: Record<string, string> = {
   invalid: 'Something in the form was missing or too long.',
   not_found: 'That event could not be found.',
   payments_off: 'Payments are not switched on yet, so this event cannot be published. Nothing has been charged.',
+  busy: 'You already have an unpaid purchase open for this event. Finish it, or wait a few minutes for it to expire, then try again.',
   consent: 'Please tick the box to confirm you want this to start straight away. Nothing has been charged.',
   cancelled: 'Payment was cancelled. Nothing has been charged.',
   dates: 'The event must end after it starts, and networking cannot open after it ends.',
@@ -169,15 +170,24 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         {published && (
           <details className="soft-card p-5">
             <summary className="cursor-pointer font-extrabold">Need more places? Capacity {cap}</summary>
-            <form action={startPublish} className="mt-4 grid gap-3 sm:grid-cols-3">
-              <input type="hidden" name="eventId" value={event.id} />
-              {EVENT_PACKAGES.filter((pkg) => pkg.capacity > cap).map((pkg, index) => <label key={pkg.key} className="soft-card flex cursor-pointer items-center gap-3 p-4"><input type="radio" name="package" value={pkg.key} defaultChecked={index === 0} /><span><span className="block text-sm font-extrabold">{pkg.name}</span><span className="text-sm text-[var(--muted)]">{formatPence(pkg.pricePence)}</span></span></label>)}
-              {EVENT_PACKAGES.some((pkg) => pkg.capacity > cap) && <CheckoutConsent what="the extra places" />}
-              {EVENT_PACKAGES.some((pkg) => pkg.capacity > cap)
-                ? <button className="action-primary sm:col-span-3" disabled={!paymentsOn}>{paymentsOn ? 'Pay and add places' : 'Payments not switched on yet'}</button>
-                : <p className="text-sm text-[var(--muted)] sm:col-span-3">You have the largest package. Contact us for more.</p>}
-            </form>
-            <p className="mt-2 text-xs text-[var(--muted)]">You pay the full price of the bigger package; credit for the earlier one is not applied yet.</p>
+            {(() => {
+              // Two ways to add places: a few more (top-up, priced per place bundle) or a bigger package (full price of the higher tier).
+              const options = [
+                ...TOP_UPS.filter((t) => cap + t.places <= TOP_UP_MAX_CAPACITY).map((t) => ({ key: t.key, name: t.name, note: `${cap + t.places} places in total`, pricePence: t.pricePence })),
+                ...EVENT_PACKAGES.filter((pkg) => pkg.capacity > cap).map((pkg) => ({ key: pkg.key, name: pkg.name, note: 'bigger package', pricePence: pkg.pricePence })),
+              ]
+              return (
+                <form action={startPublish} className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <input type="hidden" name="eventId" value={event.id} />
+                  {options.map((o, index) => <label key={o.key} className="soft-card flex cursor-pointer items-center gap-3 p-4"><input type="radio" name="package" value={o.key} defaultChecked={index === 0} /><span><span className="block text-sm font-extrabold">{o.name}</span><span className="block text-xs text-[var(--muted)]">{o.note}</span><span className="text-sm text-[var(--muted)]">{formatPence(o.pricePence)}</span></span></label>)}
+                  {options.length > 0 && <CheckoutConsent what="the extra places" />}
+                  {options.length > 0
+                    ? <button className="action-primary sm:col-span-3" disabled={!paymentsOn}>{paymentsOn ? 'Pay and add places' : 'Payments not switched on yet'}</button>
+                    : <p className="text-sm text-[var(--muted)] sm:col-span-3">You have the most places we sell online. Contact us for more.</p>}
+                </form>
+              )
+            })()}
+            <p className="mt-2 text-xs text-[var(--muted)]">Top-ups add places to this event. A bigger package charges the full price of the higher tier; credit for the earlier package is not applied.</p>
           </details>
         )}
       </div>
