@@ -6,23 +6,23 @@
 export const LEGAL = {
   product: 'ScanMe',
   /** Legal name, form and postal address of whoever runs ScanMe. */
-  operator: '' as string,
+  operator: 'BzzR Options (sole trader), London, United Kingdom' as string,
   /** Company number and place of registration, if a company. */
   registration: '' as string,
   /** ICO data protection registration number (fee), or the reason none is needed. */
-  icoNumber: '' as string,
-  contactEmail: 'hello@scanme.app',
+  icoNumber: 'registration in progress' as string,
+  contactEmail: 'bzzroptions@gmail.com',
   /** Monitored inbox for privacy requests and complaints. */
-  privacyEmail: '' as string,
+  privacyEmail: 'bzzroptions@gmail.com' as string,
   /** Monitored inbox for safety reports and appeals. */
-  safetyEmail: '' as string,
+  safetyEmail: 'bzzroptions@gmail.com' as string,
   /** Where cancellation notices go (also shown with the model cancellation form). */
-  cancellationEmail: '' as string,
-  lastUpdated: '28 November 2026',
+  cancellationEmail: 'bzzroptions@gmail.com' as string,
+  lastUpdated: '7 December 2026',
   /** Date the terms version below takes effect. Empty until approved. */
-  effectiveDate: '' as string,
+  effectiveDate: '7 December 2026' as string,
   /** Version recorded against purchases and on confirmation emails. */
-  termsVersion: '' as string,
+  termsVersion: '1.0' as string,
   minimumAge: 16,
 }
 
