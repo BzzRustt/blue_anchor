@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
-import { CalendarBlank, House, SquaresFour, UserCircle } from '@phosphor-icons/react'
+import { CalendarBlank, House, SquaresFour, Storefront, UserCircle } from '@phosphor-icons/react'
 
 // The five tabs from the spec. Old routes (/app/inbox, /app/insights, /app/code, /app/campaigns)
 // redirect here via next.config.mjs, so bookmarks keep working.
@@ -11,6 +11,8 @@ const items = [
   { href: '/app', label: 'Home', icon: House },
   { href: '/app/modes', label: 'Modes', icon: SquaresFour },
   { href: '/app/events', label: 'Events', icon: CalendarBlank },
+  // Product previews with "I am interested" only: nothing is sold there yet.
+  { href: '/app/shop', label: 'Shop', icon: Storefront },
   { href: '/app/profile', label: 'Profile', icon: UserCircle },
 ] as const
 
