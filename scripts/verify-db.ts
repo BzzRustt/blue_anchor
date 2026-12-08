@@ -766,6 +766,21 @@ const emailStillHidden = await isRejected(() => visitor.transaction([
 ]))
 check('reading your own card still never exposes email', emailStillHidden)
 
+// 0010: withdrawing yourself is reversible; being removed by the organiser is not.
+const asInvited = (q: ReturnType<typeof visitor>) => visitor.transaction([visitor`SELECT set_config('request.jwt.claims', ${attendeeClaims(invited.id)}, true)`, q])
+const [, returned] = await asInvited(visitor`UPDATE event_attendees SET status = 'complete' WHERE id = ${invited.id} RETURNING id`)
+check('a self-withdrawn attendee can save their card again and return', returned.length === 1)
+const [, removedRow] = await asB(app`UPDATE event_attendees SET status = 'withdrawn', removed_by_organiser_at = now() WHERE id = ${invited.id} RETURNING id`)
+check('the organiser can mark an attendee as removed', (removedRow as unknown[]).length === 1)
+const [, comeback] = await asInvited(visitor`UPDATE event_attendees SET status = 'complete', display_name = 'Back Again' WHERE id = ${invited.id} RETURNING id`)
+const afterComeback = (await admin`SELECT status, display_name FROM event_attendees WHERE id = ${invited.id}`)[0]
+check('a removed attendee cannot re-save their card to come back', comeback.length === 0 && afterComeback.status === 'withdrawn' && afterComeback.display_name !== 'Back Again')
+check('a removed attendee cannot clear the removal themselves', await isRejected(() => asInvited(visitor`UPDATE event_attendees SET removed_by_organiser_at = NULL WHERE id = ${invited.id}`)))
+check('"already registered" issues no link to a removed attendee',
+  (await visitor`SELECT * FROM request_attendee_access(${eventC.eventId}::uuid, 'imported@example.test', 'LETMEIN')`).length === 0)
+const [, cleared] = await asB(app`UPDATE event_attendees SET removed_by_organiser_at = NULL WHERE id = ${invited.id} RETURNING id`)
+check('the organiser can still clear the removal', (cleared as unknown[]).length === 1)
+
 // Expiry is enforced in the database, not only in application code.
 await admin`
   UPDATE events SET directory_expires_at = now() - interval '1 hour' WHERE id = ${eventA.eventId}

@@ -354,7 +354,7 @@ GRANT SELECT (id, code_id, campaign_id, name, venue, starts_at, ends_at,
 -- The attendee's public card. email, claim_token and claimed_user_id are deliberately
 -- absent: the directory must never be able to read them.
 GRANT SELECT (id, event_id, tag, role_letter, display_name, answers, visibility, status,
-              profile_visibility, allow_messages, notify_email)
+              profile_visibility, allow_messages, notify_email, removed_by_organiser_at)
   ON event_attendees TO visitor_user;
 -- No INSERT grant for visitors: self-registration goes through register_attendee() below,
 -- which enforces the plan cap and allocates the tag atomically. A direct insert could pick
@@ -529,12 +529,14 @@ CREATE POLICY event_attendees_visitor_self_read ON event_attendees
   USING (id = public.current_attendee_id() AND public.event_directory_open(event_id));
 
 -- Editing a card requires a verified attendee claim for that exact row, so an
--- application bug cannot let one attendee overwrite another's profile.
+-- application bug cannot let one attendee overwrite another's profile. Someone the organiser
+-- removed cannot edit (or re-activate) their card at all; only the organiser can clear the
+-- marker, and visitors have no UPDATE grant on it. Withdrawing yourself stays reversible.
 DROP POLICY IF EXISTS event_attendees_visitor_self_edit ON event_attendees;
 CREATE POLICY event_attendees_visitor_self_edit ON event_attendees
   FOR UPDATE TO visitor_user
-  USING (id = public.current_attendee_id() AND public.event_directory_open(event_id))
-  WITH CHECK (id = public.current_attendee_id() AND public.event_directory_open(event_id));
+  USING (id = public.current_attendee_id() AND public.event_directory_open(event_id) AND removed_by_organiser_at IS NULL)
+  WITH CHECK (id = public.current_attendee_id() AND public.event_directory_open(event_id) AND removed_by_organiser_at IS NULL);
 
 -- --------------------------------------------------------------------------
 -- Joining an event. Two SECURITY DEFINER functions, because the visitor role
@@ -933,6 +935,7 @@ BEGIN
   FOR v_row IN
     SELECT a.id, a.display_name FROM event_attendees a
     WHERE a.event_id = p_event AND lower(a.email) = lower(btrim(p_email))
+      AND a.removed_by_organiser_at IS NULL
     ORDER BY a.tag LIMIT 20
   LOOP
     v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
@@ -1045,7 +1048,8 @@ SET search_path = public
 AS $$
 DECLARE v_me event_attendees;
 BEGIN
-  SELECT * INTO v_me FROM event_attendees WHERE id = public.current_attendee_id() AND status <> 'withdrawn';
+  SELECT * INTO v_me FROM event_attendees WHERE id = public.current_attendee_id() AND status <> 'withdrawn'
+    AND removed_by_organiser_at IS NULL;
   IF v_me.id IS NULL OR (p_need_complete AND v_me.status <> 'complete') THEN
     RAISE EXCEPTION 'not_attendee';
   END IF;

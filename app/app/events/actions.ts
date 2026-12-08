@@ -404,7 +404,7 @@ export async function removeAttendee(formData: FormData) {
   const attendeeId = String(formData.get('attendeeId') ?? '')
   if (!uuid.safeParse(eventId).success || !uuid.safeParse(attendeeId).success) redirect('/app/events')
   await withOwnerDb(session.user.id, async (db) => {
-    await db.execute(sql`update event_attendees set status = 'withdrawn', updated_at = now() where id = ${attendeeId}::uuid and event_id = ${eventId}::uuid`)
+    await db.execute(sql`update event_attendees set status = 'withdrawn', removed_by_organiser_at = now(), updated_at = now() where id = ${attendeeId}::uuid and event_id = ${eventId}::uuid`)
     await db.execute(sql`update attendee_access_tokens set revoked_at = now() where attendee_id = ${attendeeId}::uuid and revoked_at is null`)
     await db.insert(schema.auditLog).values({ userId: session.user.id, eventId, action: 'remove_attendee', targetId: attendeeId })
   })

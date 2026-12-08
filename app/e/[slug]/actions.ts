@@ -65,7 +65,9 @@ export async function submitProfile(_previous: JoinState, formData: FormData): P
   }
 
   const existingId = await verifiedAttendeeId(ctx.eventId)
-  const card = existingId ? await loadMyCard(existingId, ctx.eventId) : null
+  const card = existingId ? await loadMyCard(existingId, ctx.eventId, true) : null
+  // The database refuses this update too; the check here is only for a clear message.
+  if (card?.removed) return fail('The organiser has removed you from this event. Please contact them if this is a mistake.')
 
   if (card) {
     const updated = await withAttendeeDb(card.id, (tx) => tx

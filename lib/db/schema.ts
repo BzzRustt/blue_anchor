@@ -580,6 +580,8 @@ export const eventAttendees = pgTable(
     notifyEmail: boolean('notify_email').notNull().default(false),
     /** Set when a spare walk-up tag is claimed by its first scan. */
     accessClaimedAt: timestamp('access_claimed_at', { withTimezone: true }),
+    /** Set when the organiser removes them. The attendee cannot clear it (unlike withdrawing themselves). */
+    removedByOrganiserAt: timestamp('removed_by_organiser_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -49,6 +49,8 @@ export interface MyCard {
   displayName: string
   answers: Record<string, string>
   status: 'invited' | 'complete' | 'withdrawn'
+  /** The organiser removed them; only submitProfile asks for such cards, to say so. */
+  removed: boolean
 }
 
 /**
@@ -131,9 +133,10 @@ export async function verifiedAttendeeId(eventId: string): Promise<string | null
 
 /**
  * The caller's own card. Named columns only: `email` and `claim_token` are not granted to
- * the visitor role, so a bare select() would be refused by the database.
+ * the visitor role, so a bare select() would be refused by the database. Someone the organiser
+ * removed counts as signed out (null) unless `includeRemoved` is set.
  */
-export async function loadMyCard(attendeeId: string, eventId: string): Promise<MyCard | null> {
+export async function loadMyCard(attendeeId: string, eventId: string, includeRemoved = false): Promise<MyCard | null> {
   const [card] = await withAttendeeDb(attendeeId, (tx) => tx
     .select({
       id: schema.eventAttendees.id,
@@ -143,9 +146,12 @@ export async function loadMyCard(attendeeId: string, eventId: string): Promise<M
       displayName: schema.eventAttendees.displayName,
       answers: schema.eventAttendees.answers,
       status: schema.eventAttendees.status,
+      removedAt: schema.eventAttendees.removedByOrganiserAt,
     })
     .from(schema.eventAttendees)
     .where(and(eq(schema.eventAttendees.id, attendeeId), eq(schema.eventAttendees.eventId, eventId)))
     .limit(1))
-  return card ? { ...card, answers: (card.answers ?? {}) as Record<string, string> } : null
+  if (!card || (card.removedAt && !includeRemoved)) return null
+  const { removedAt, ...rest } = card
+  return { ...rest, answers: (card.answers ?? {}) as Record<string, string>, removed: !!removedAt }
 }
