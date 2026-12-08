@@ -12,8 +12,9 @@ type Kept = { request_id: string; other_name: string; other_tag: string; message
 type Attended = { event_id: string; name: string; starts_at: string; tag: string }
 
 /**
- * A read-only copy of your conversations at an event you added to your account. Nothing can be sent
- * from here. Kept until the data is deleted under the retention period.
+ * A read-only view of your accepted conversations at an event you added to your account (nothing is
+ * copied). Nothing can be sent from here. Gone once the event is deleted (by the organiser, with their
+ * account, or under the retention period).
  */
 export default async function KeptConversations({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params

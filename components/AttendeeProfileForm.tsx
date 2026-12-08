@@ -105,7 +105,7 @@ function ExpiryNotice({ slug, expiresLabel }: { slug: string; expiresLabel: stri
   return (
     <div className="rounded-[22px] border border-[var(--accent)] bg-[var(--accent-soft)] p-5">
       <p className="font-extrabold">Keep your conversations after the event</p>
-      <p className="mt-1 text-sm leading-6 text-[var(--muted)]">Messages close 48 hours after the event ends and your card closes after {expiresLabel}. Add this event to a free ScanMe account to keep a read-only copy of your conversations, and get your own permanent code.</p>
+      <p className="mt-1 text-sm leading-6 text-[var(--muted)]">Messages close 48 hours after the event ends and your card closes after {expiresLabel}. Add this event to a free ScanMe account to keep reading your accepted conversations after that (saved people and unanswered requests are not kept), and get your own permanent code.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <a href={`/signup?next=${back}`} className="action-primary w-full justify-center">Create a free account</a>
         <a href={`/login?next=${back}`} className="action-secondary w-full justify-center">I have an account</a>

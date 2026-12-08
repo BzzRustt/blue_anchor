@@ -55,7 +55,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         {query.left && <p role="status" className={`${notice} border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]`}>Your card has been removed.</p>}
         {query.access === 'ok' && <p role="status" className={`${notice} border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-strong)]`}>You are signed in to your event card on this device.</p>}
         {query.access === 'invalid' && <p role="alert" className={`${notice} border-[var(--line)] bg-[var(--surface)]`}>That link is not valid any more. Ask for a new one below or from the organiser.</p>}
-        {query.linked && <p role="status" className={`${notice} border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-strong)]`}>{linked ? 'Added to your ScanMe account. Find it under Events, Attending, including a read-only copy of your conversations after the event.' :'We could not link this card. It may already be linked to another account.'}</p>}
+        {query.linked && <p role="status" className={`${notice} border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-strong)]`}>{linked ? 'Added to your ScanMe account. Find it under Events, Attending, where you can read your accepted conversations after the event.' :'We could not link this card. It may already be linked to another account.'}</p>}
         {query.prefs && <p role="status" className={`${notice} border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-strong)]`}>Preferences saved.</p>}
 
         {live && <BadgePlate tag={card.tag} name={card.displayName === 'Walk-up' ? undefined : card.displayName} label="Your tag" />}
@@ -67,8 +67,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <section id="keep" className="grid gap-3 rounded-[22px] border border-[var(--accent)] bg-[var(--accent-soft)] p-5">
             <h2 className="font-extrabold">{linked ? 'Kept on your ScanMe account' : 'Keep your conversations after the event'}</h2>
             {linked
-              ? <p className="text-sm leading-6 text-[var(--muted)]">This event is under Events, Attending in your account. After messages close you can still read your conversations there (read-only).</p>
-              : <p className="text-sm leading-6 text-[var(--muted)]">Messages close 48 hours after the event ends. Add this event to a free ScanMe account to keep a read-only copy of your conversations, and get your own permanent code. Your event card stays separate.</p>}
+              ? <p className="text-sm leading-6 text-[var(--muted)]">This event is under Events, Attending in your account. After messages close you can still read your accepted conversations there (read-only), unless the organiser deletes the event.</p>
+              : <p className="text-sm leading-6 text-[var(--muted)]">Messages close 48 hours after the event ends. Add this event to a free ScanMe account to keep reading your accepted conversations after that (saved people and unanswered requests are not kept), and get your own permanent code. Your event card stays separate.</p>}
             {!linked && (account
               ? <form action={linkAccount}><input type="hidden" name="slug" value={slug} /><button className="action-primary w-full justify-center">Add this event to my ScanMe account</button></form>
               : <div className="grid gap-2 sm:grid-cols-2"><Link className="action-primary w-full justify-center" href={`/signup?next=${encodeURIComponent(`/e/${slug}#keep`)}`}>Create a free account</Link><Link className="action-secondary w-full justify-center" href={`/login?next=${encodeURIComponent(`/e/${slug}#keep`)}`}>I have an account</Link></div>)}

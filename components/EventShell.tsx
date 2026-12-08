@@ -51,7 +51,7 @@ export function EventClosed() {
       {/* Same for every slug, so it reveals nothing. The conversion path after an event closes. */}
       <div className="grid gap-3 rounded-[22px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <p className="font-extrabold">Met good people there?</p>
-        <p className="text-sm leading-6 text-[var(--muted)]">If you added this event to your ScanMe account, your conversations are kept there (read-only), under Events, Attending. You can also get your own permanent ScanMe code for free.</p>
+        <p className="text-sm leading-6 text-[var(--muted)]">If you added this event to your ScanMe account, you can read your accepted conversations there (read-only), under Events, Attending, unless the organiser has deleted the event. You can also get your own permanent ScanMe code for free.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <Link href="/login?next=/app/events" className="action-primary w-full justify-center">Sign in to see them</Link>
           <Link href="/signup" className="action-secondary w-full justify-center">Create a free account</Link>

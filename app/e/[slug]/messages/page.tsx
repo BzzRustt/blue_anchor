@@ -102,7 +102,7 @@ function KeepNotice({ slug, until }: { slug: string; until: string }) {
   return (
     <div className="attendee-message-notice">
       <p><strong>Messages close {until}</strong>, 48 hours after the event ends. Swap contact details in a conversation if you want to stay in touch.</p>
-      <p className="mt-1 text-[var(--muted)]">Want a read-only copy after that? <Link className="font-bold text-[var(--accent)] underline" href={`/e/${slug}#keep`}>Add this event to your free ScanMe account</Link>. Accounts keep a read-only copy of their conversations.</p>
+      <p className="mt-1 text-[var(--muted)]">Want to keep reading them after that? <Link className="font-bold text-[var(--accent)] underline" href={`/e/${slug}#keep`}>Add this event to your free ScanMe account</Link> to read your accepted conversations there (read-only).</p>
     </div>
   )
 }

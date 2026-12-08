@@ -27,16 +27,16 @@ Open decisions this depends on:
 | Profile details you choose to add (role, links, bio, photo link) | Account holders | Show them on the Mode you pick | Contract |
 | Responses visitors send you (ratings, text, optional contact) | Visitors | Deliver them to you | Legitimate interests (the visitor chooses to send) |
 | Visit and link-click counts, a hashed visitor device id | Visitors | Your analytics; stop spam | Legitimate interests |
-| Attendee name, optional email, event card answers, tag number, check-in time | Attendees, or the organiser who registers them | Run the event | Organiser is controller; ScanMe is processor (see DPA) |
+| Attendee name, email (required to join by yourself; an organiser may add someone without one), event card answers, tag number, check-in time | Attendees, or the organiser who registers them | Run the event | Organiser is controller; ScanMe is processor (see DPA) |
 | Saved people, message requests and messages between attendees | Attendees | Event networking | Contract with the attendee [to confirm] |
-| A read-only copy of your event conversations, kept on your ScanMe account if you link your event card to it | Attendees who choose to link | So you can look back at who you met | Contract with the attendee [to confirm] |
+| Continued read-only access to your accepted event conversations (nothing is copied) if you link your event card to your ScanMe account | Attendees who choose to link | So you can look back at who you met | Contract with the attendee [to confirm] |
 | Search log (who looked up which badge number, and misses) | Attendees | Stop badge numbers being harvested | Legitimate interests |
 | Abuse reports | Attendees | Safety | Legitimate interests / legal obligation |
 | Payment records (amount, package, Stripe session id). Card details never reach us. | Organisers | Take payment, accounting | Contract, legal obligation |
 
 **Who sees what.** Organisers never see attendee messages, saved lists or reports. Attendees choose whether their card is shown in full, name only, or hidden. Visitors never see an account holder's email unless a Mode shows it.
 
-**Keeping your event conversations.** Event messages stop working 48 hours after the event ends. If you link your event card to a ScanMe account, you can still read your own conversations from that event, read-only, from your account. Only you can see them; the organiser and other attendees cannot see your copy. You cannot send new messages. They are deleted when the retention period ends [D5] [confirm whether deleting your account also removes them earlier]. If you do not link a ScanMe account, your messages are deleted with the rest of the event data. [Draft, decided before legal review: to be reviewed.]
+**Keeping your event conversations.** Event messages stop working 48 hours after the event ends. If you link your event card to a ScanMe account, you can still read the conversations you accepted at that event, read-only, from your account. Nothing is copied: saved people and unanswered requests are not kept. Only you and the other person in each conversation can see it; the organiser cannot. You cannot send new messages. You can no longer read them once the organiser deletes the event or their account, the event data is deleted under the retention period [D5], or you delete your account (the messages themselves are deleted with the rest of the event data). If you do not link a ScanMe account, your messages are deleted with the rest of the event data. [Draft, decided before legal review: to be reviewed.]
 
 **Processors.** Neon (database, [region]), Netlify (hosting), Resend (email), Stripe (payments), Google (only if you choose Google sign-in).
 
@@ -76,7 +76,7 @@ No advertising or analytics cookies, so no consent banner is needed [confirm wit
 | Account and profile | Account deletion |
 | Personal responses | Free plan: shown for 30 days, kept [decide]; Pro: [decide] |
 | Event attendee data, messages, saved lists, search log | Access closes 48h after the end; deleted [D5] days later |
-| Read-only copy of event conversations on a linked ScanMe account | Retention period [D5] ends, or the account is deleted |
+| Read-only access to accepted event conversations from a linked ScanMe account Access ends when the event is deleted (by the organiser, with their account, or when retention period [D5] ends) or the attendee's account is deleted; the messages go with the event data |
 | Abuse reports | [decide, e.g. 12 months] |
 | Payment records | [6 years] |
 | Audit log (organiser actions) | Same as the event |
