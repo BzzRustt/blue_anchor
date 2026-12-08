@@ -2,10 +2,11 @@ import Link from 'next/link'
 import { AuthFrame } from '@/components/AuthFrame'
 import { AuthForm } from '@/components/AuthForm'
 import { signInMethods } from '@/lib/auth-server'
+import { safeNext as toSafeNext } from '@/lib/safe-next'
 
 /** `next` is only honoured for in-app paths, never another site. */
 export function AuthPage({ mode, next }: { mode: 'login' | 'signup'; next?: string }) {
-  const safeNext = next && /^\/(app|e\/[a-z0-9-]{1,80})(\/|$)/.test(next) ? next : '/app'
+  const safeNext = toSafeNext(next)
   const signup = mode === 'signup'
   return (
     <AuthFrame
