@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 
       <section className="grid gap-3">
         <h2>Event attendees: who is responsible</h2>
-        <p>The <strong>event organiser</strong> decides who is invited and what is asked, so for the attendee list and card answers the organiser is the controller and we are their processor, acting only on their instructions. Organisers must have a lawful reason to give us attendee details and must tell attendees they are using ScanMe. Organisers cannot read attendee messages, saved lists or reports. For networking features you choose to use as an attendee (messages, saved people), we handle your information to provide the service you asked for. You choose whether your card is shown in full, by name only, or hidden.</p>
+        <p>The <strong>event organiser</strong> decides who is invited and what is asked, so for the attendee list and card answers the organiser is the controller and we are their processor, acting only on their instructions. Organisers must have a lawful reason to give us attendee details and must tell attendees they are using ScanMe. Organisers cannot read attendee messages, saved lists or reports. If an attendee gave no email address, the organiser can create a personal sign-in link to hand to them in person; anyone holding that link can open that attendee&apos;s card and messages until the event closes. For networking features you choose to use as an attendee (messages, saved people), we handle your information to provide the service you asked for. You choose whether your card is shown in full, by name only, or hidden.</p>
       </section>
 
       <section className="grid gap-3">

@@ -18,6 +18,7 @@ import {
   type Role,
 } from '@/lib/events'
 import { newAccessToken } from '@/lib/attendee-access'
+import { attendeeAccessEmail, emailConfigured, sendEmail } from '@/lib/email'
 import { appBaseUrl } from '@/lib/event-queries'
 import { findPackage, findTopUp, TOP_UP_MAX_CAPACITY } from '@/lib/event-packages'
 import { requireOwner } from '@/lib/owner'
@@ -520,10 +521,14 @@ export async function cancelEvent(formData: FormData) {
 }
 
 /**
- * Organiser-assisted access: a personal link for one attendee, e.g. someone who lost their
- * phone or has no working email. Issuing revokes that attendee's earlier links and is written
- * to the audit log. ponytail: the link comes back in the organiser's own URL (query string) so
- * it can be copied; move to a one-time flash if organiser browser history becomes a concern.
+ * Organiser-assisted access: a new personal link for one attendee, e.g. someone who lost their
+ * phone. Issuing revokes that attendee's earlier links and is written to the audit log.
+ * If the attendee has an email, the link is emailed to them and the organiser never sees it
+ * (organisers must not be able to open someone's card and messages). The email goes out before
+ * the old links are revoked, so a failed send changes nothing. Only an attendee with no email
+ * gets the link shown to the organiser to hand over. ponytail: that link comes back in the
+ * organiser's own URL (query string) so it can be copied; move to a one-time flash if
+ * organiser browser history becomes a concern.
  */
 export async function issueAccessLink(formData: FormData) {
   const session = await requireOwner()
@@ -536,21 +541,37 @@ export async function issueAccessLink(formData: FormData) {
 
   const issued = await withOwnerDb(userId, async (db) => {
     const [row] = await db
-      .select({ slug: schema.codes.slug, expires: schema.events.directoryExpiresAt, status: schema.events.status, name: schema.eventAttendees.displayName })
+      .select({
+        slug: schema.codes.slug, expires: schema.events.directoryExpiresAt, status: schema.events.status, eventName: schema.events.name,
+        name: schema.eventAttendees.displayName, email: schema.eventAttendees.email, removedAt: schema.eventAttendees.removedByOrganiserAt,
+      })
       .from(schema.eventAttendees)
       .innerJoin(schema.events, eq(schema.events.id, schema.eventAttendees.eventId))
       .innerJoin(schema.codes, eq(schema.codes.id, schema.events.codeId))
       .where(and(eq(schema.eventAttendees.id, attendeeId), eq(schema.events.id, eventId), eq(schema.events.userId, userId)))
       .limit(1)
     if (!row || row.status === 'cancelled') return null
+    if (row.removedAt) return 'removed' as const
+    const link = `${appBaseUrl()}/e/${encodeURIComponent(row.slug)}/access?t=${token}`
+    const email = row.email?.trim()
+    if (email) {
+      if (!emailConfigured()) return 'email_failed' as const
+      const sent = await sendEmail({ to: email, ...attendeeAccessEmail(row.eventName, [{ name: row.name, url: link }]) }).catch((error) => {
+        console.error('[events] organiser access email failed:', error)
+        return 'failed' as const
+      })
+      if (sent !== 'sent') return 'email_failed' as const
+    }
     await db.execute(sql`update attendee_access_tokens set revoked_at = now() where attendee_id = ${attendeeId}::uuid and revoked_at is null`)
     await db.insert(schema.attendeeAccessTokens).values({ attendeeId, eventId, tokenHash: hash, createdBy: 'organiser', expiresAt: row.expires })
     await db.insert(schema.auditLog).values({ userId, eventId, action: 'issue_access_link', targetId: attendeeId })
-    return row
+    return { name: row.name.slice(0, 80), link: email ? null : link }
   })
   if (!issued) return fail(here, 'not_found')
-  const link = `${appBaseUrl()}/e/${encodeURIComponent(issued.slug)}/access?t=${token}`
-  redirect(`${here}&link=${encodeURIComponent(link)}&for=${encodeURIComponent(issued.name.slice(0, 80))}`)
+  if (issued === 'removed' || issued === 'email_failed') return fail(here, issued)
+  const who = `&for=${encodeURIComponent(issued.name)}`
+  if (!issued.link) redirect(`${here}&done=link_emailed${who}`)
+  redirect(`${here}&link=${encodeURIComponent(issued.link)}${who}`)
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
