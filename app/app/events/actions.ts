@@ -569,9 +569,8 @@ export async function issueAccessLink(formData: FormData) {
   })
   if (!issued) return fail(here, 'not_found')
   if (issued === 'removed' || issued === 'email_failed') return fail(here, issued)
-  const who = `&for=${encodeURIComponent(issued.name)}`
-  if (!issued.link) redirect(`${here}&done=link_emailed${who}`)
-  redirect(`${here}&link=${encodeURIComponent(issued.link)}${who}`)
+  if (!issued.link) redirect(`${here}&done=link_emailed`)
+  redirect(`${here}&link=${encodeURIComponent(issued.link)}&for=${encodeURIComponent(issued.name)}`)
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

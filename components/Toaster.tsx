@@ -22,6 +22,7 @@ const DONE: Record<string, string> = {
   removed: 'Attendee removed. Their place is free again.',
   added: 'Added',
   link: 'Personal link created. Copy it from the box above.',
+  link_emailed: 'New personal link emailed. Their earlier links no longer work.',
   reported: 'Thank you. Your report has been sent to ScanMe for review.',
   blocked: 'Blocked. You can no longer find or message each other.',
   unblocked: 'Unblocked',

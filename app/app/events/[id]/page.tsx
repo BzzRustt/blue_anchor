@@ -36,7 +36,7 @@ const errors: Record<string, string> = {
 
 const TABS = [['overview', 'Overview'], ['attendees', 'Attendees'], ['badges', 'Badges'], ['settings', 'Settings']] as const
 type Tab = (typeof TABS)[number][0]
-type Search = { cover?: string; tab?: string; q?: string; error?: string; detail?: string; added?: string; skipped?: string; paid?: string; link?: string; for?: string; done?: string }
+type Search = { cover?: string; tab?: string; q?: string; error?: string; detail?: string; added?: string; skipped?: string; paid?: string; link?: string; for?: string }
 
 /** People who registered themselves in the last hour, so a sudden spike of sign-ups stands out. */
 function selfJoinedLastHour(people: Array<{ source: string; createdAt: Date }>) {
@@ -103,7 +103,6 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       {cancelled && <p role="status" className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-sm font-bold">This event is cancelled. Attendees can no longer reach it.</p>}
       {query.paid && !published && <p role="status" className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-sm font-bold text-[var(--accent-strong)]">Thanks. We are waiting for the payment to be confirmed; refresh in a moment.</p>}
       {query.added && <p role="status" className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-sm font-bold text-[var(--accent-strong)]">Added {Number(query.added) || 0} {Number(query.added) === 1 ? 'person' : 'people'}{Number(query.skipped) > 0 ? `; ${query.skipped} already registered or repeated, skipped` : ''}.</p>}
-      {query.done === 'link_emailed' && <p role="status" className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-sm font-bold text-[var(--accent-strong)]">We have emailed a new personal link to {query.for ?? 'this attendee'}. Their earlier links no longer work.</p>}
       {query.link && query.link.startsWith(appBaseUrl()) && (
         <section role="status" className="soft-card grid gap-3 border-[var(--accent)] p-5">
           <p className="text-sm font-extrabold">Personal link for {query.for ?? 'this attendee'}</p>
