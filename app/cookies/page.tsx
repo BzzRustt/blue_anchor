@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Cookie and storage notice' }
 
 const ROWS: { name: string; who: string; purpose: string; lasts: string }[] = [
   { name: 'Sign-in session (Better Auth cookies)', who: 'Account holders', purpose: 'Keeps you signed in and secures your account. A short-lived companion cookie caches the session for up to 5 minutes.', lasts: 'Up to 14 days' },
-  { name: 'sm_att_… (signed attendee cookie)', who: 'Event attendees', purpose: 'Remembers your access to one event so you can open your card and messages.', lasts: 'Until your event access closes (48 hours after the event)' },
+  { name: 'sm_att_… (signed attendee cookie)', who: 'Event attendees', purpose: 'Remembers your access to one event so you can open your card and messages.', lasts: 'Up to 30 days after your event access closes (access closes 48 hours after the event). It opens nothing once access has closed; the extra time only means a rescheduled event does not sign you out early.' },
   { name: 'scanme_guest', who: 'People who scan a QR code', purpose: 'A random identifier that links your scans, your response and your link clicks on that profile to one browser. It is used to deliver replies to the right browser, count visits and limit spam.', lasts: 'Up to 30 days' },
   { name: 'scanme-theme (browser storage)', who: 'Anyone', purpose: 'Remembers light or dark display.', lasts: 'Until you clear your browser data' },
   { name: 'scanme.qr-studio.design.v1 (browser storage)', who: 'Account holders using QR Studio', purpose: 'Saves your QR design choices on this device. Photos are never stored.', lasts: 'Until you clear your browser data' },

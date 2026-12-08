@@ -65,7 +65,7 @@ Open decisions this depends on:
 
 Strictly necessary only:
 - Sign-in session cookie (Better Auth), 14 days.
-- Attendee cookie (`sm_att_…`), signed, expires when the event's access window closes.
+- Attendee cookie (`sm_att_…`), signed, expires 30 days after the event's access window closes (the database closes access itself at the window; the margin stops a rescheduled event signing people out early).
 - Theme preference (stored in the browser).
 No advertising or analytics cookies, so no consent banner is needed [confirm with reviewer].
 

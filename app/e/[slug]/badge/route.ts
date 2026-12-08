@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { visitorDb } from '@/lib/db'
 import { appBaseUrl } from '@/lib/event-queries'
-import { signAttendeeToken } from '@/lib/attendee-token'
+import { attendeeCookieExpiry, signAttendeeToken } from '@/lib/attendee-token'
 import { cookieName, cookieOptions, getJoinContext } from '@/lib/event-join'
 
 /**
@@ -27,7 +27,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const secret = process.env.SESSION_SECRET
     if (!secret) return new NextResponse(null, { status: 500 })
     const response = go(`/e/${safeSlug}/join`)
-    response.cookies.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId.data, ctx.expiresAt, secret), cookieOptions(ctx.expiresAt))
+    const until = attendeeCookieExpiry(ctx.expiresAt)
+    response.cookies.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId.data, until, secret), cookieOptions(until))
     return response
   }
   return go(`/e/${safeSlug}/a/${attendeeId.data}`)

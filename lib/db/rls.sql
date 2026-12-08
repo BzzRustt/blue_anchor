@@ -881,6 +881,29 @@ CREATE POLICY attendee_access_tokens_organiser_insert ON attendee_access_tokens 
     AND EXISTS (SELECT 1 FROM event_attendees a WHERE a.id = attendee_access_tokens.attendee_id AND a.event_id = attendee_access_tokens.event_id)
   );
 
+-- Personal links expire with the event's window. When the organiser reschedules (any change to
+-- directory_expires_at), live links follow the new window, so postponing never kills them early.
+-- A trigger rather than app code: app_user may only update revoked_at on tokens, and every path
+-- that moves the window is covered.
+CREATE OR REPLACE FUNCTION public.sync_access_token_expiry()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE attendee_access_tokens SET expires_at = NEW.directory_expires_at
+  WHERE event_id = NEW.id AND revoked_at IS NULL;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.sync_access_token_expiry() FROM PUBLIC;
+DROP TRIGGER IF EXISTS events_sync_access_token_expiry ON events;
+CREATE TRIGGER events_sync_access_token_expiry
+  AFTER UPDATE OF directory_expires_at ON events
+  FOR EACH ROW WHEN (NEW.directory_expires_at IS DISTINCT FROM OLD.directory_expires_at)
+  EXECUTE FUNCTION public.sync_access_token_expiry();
+
 -- Append-only for the organiser: they can add and read their own entries, never edit or delete.
 GRANT SELECT, INSERT ON audit_log TO app_user;
 DROP POLICY IF EXISTS audit_log_owner ON audit_log;

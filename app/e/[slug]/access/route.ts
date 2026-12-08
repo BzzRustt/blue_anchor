@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import { visitorDb } from '@/lib/db'
-import { signAttendeeToken } from '@/lib/attendee-token'
+import { attendeeCookieExpiry, signAttendeeToken } from '@/lib/attendee-token'
 import { appBaseUrl } from '@/lib/event-queries'
 import { clientKey, cookieName, cookieOptions, getJoinContext, joinLimiter } from '@/lib/event-join'
 
@@ -32,6 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const secret = process.env.SESSION_SECRET
   if (!secret) return new NextResponse(null, { status: 500 })
   const response = go(`/e/${safeSlug}?access=ok`)
-  response.cookies.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId, ctx.expiresAt, secret), cookieOptions(ctx.expiresAt))
+  const until = attendeeCookieExpiry(ctx.expiresAt)
+  response.cookies.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId, until, secret), cookieOptions(until))
   return response
 }

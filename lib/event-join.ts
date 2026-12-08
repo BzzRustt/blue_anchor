@@ -10,7 +10,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { cookies, headers } from 'next/headers'
 import { publicLabel } from '@/lib/events'
 import { schema, visitorDb, withAttendeeDb } from '@/lib/db'
-import { signAttendeeToken, verifyAttendeeToken } from '@/lib/attendee-token'
+import { attendeeCookieExpiry, signAttendeeToken, verifyAttendeeToken } from '@/lib/attendee-token'
 import type { Role } from '@/lib/events'
 import type { Plan } from '@/lib/plans'
 import { RateLimiter } from '@/lib/rate-limiter'
@@ -109,10 +109,11 @@ export const getJoinContext = cache(async (slug: string): Promise<JoinContext | 
 
 const cookieName = (eventId: string) => `sm_att_${eventId.slice(0, 8)}`
 
-/** Attaches proof of identity to the response. Expires with the directory window. */
+/** Attaches proof of identity to the response. Lapses 30 days after the directory window (see attendeeCookieExpiry). */
 export async function rememberAttendee(ctx: Pick<JoinContext, 'eventId' | 'expiresAt'>, attendeeId: string) {
   const jar = await cookies()
-  jar.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId, ctx.expiresAt, sessionSecret()), cookieOptions(ctx.expiresAt))
+  const until = attendeeCookieExpiry(ctx.expiresAt)
+  jar.set(cookieName(ctx.eventId), signAttendeeToken(attendeeId, until, sessionSecret()), cookieOptions(until))
 }
 
 export const cookieOptions = (expires: Date) => ({

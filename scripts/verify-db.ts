@@ -509,6 +509,10 @@ check('a made-up token redeems to nothing', (await redeem('verify-event-a', 'f'.
 const orgToken = 'a'.repeat(64)
 await asA(app`INSERT INTO attendee_access_tokens (attendee_id, event_id, token_hash, created_by, expires_at) VALUES (${attendeeA1.id}, ${eventA.eventId}, ${sha(orgToken)}, 'organiser', now() + interval '1 day')`)
 check('an organiser-issued link redeems', (await redeem('verify-event-a', orgToken)) === attendeeA1.id)
+await asA(app`UPDATE events SET directory_expires_at = directory_expires_at + interval '1 day' WHERE id = ${eventA.eventId}`)
+const [moved] = await admin`SELECT bool_and(t.expires_at = e.directory_expires_at) AS ok FROM attendee_access_tokens t JOIN events e ON e.id = t.event_id WHERE t.event_id = ${eventA.eventId} AND t.revoked_at IS NULL`
+check('postponing an event moves its live personal links to the new window', moved.ok === true && (await redeem('verify-event-a', orgToken)) === attendeeA1.id)
+await asA(app`UPDATE events SET directory_expires_at = directory_expires_at - interval '1 day' WHERE id = ${eventA.eventId}`)
 check('another organiser cannot issue a link for my attendee', await isRejected(() => asB(app`INSERT INTO attendee_access_tokens (attendee_id, event_id, token_hash, created_by, expires_at) VALUES (${attendeeA1.id}, ${eventA.eventId}, ${sha('b'.repeat(64))}, 'organiser', now() + interval '1 day')`)))
 check('an organiser cannot pose as an emailed link', await isRejected(() => asA(app`INSERT INTO attendee_access_tokens (attendee_id, event_id, token_hash, created_by, expires_at) VALUES (${attendeeA1.id}, ${eventA.eventId}, ${sha('c'.repeat(64))}, 'email', now() + interval '1 day')`)))
 check('an organiser cannot rewrite a token hash', await isRejected(() => asA(app`UPDATE attendee_access_tokens SET token_hash = 'x' WHERE attendee_id = ${attendeeA1.id}`)))

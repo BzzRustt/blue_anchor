@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { signAttendeeToken, verifyAttendeeToken } from './attendee-token.ts'
+import { attendeeCookieExpiry, signAttendeeToken, verifyAttendeeToken } from './attendee-token.ts'
 
 const SECRET = 'a-test-secret-that-is-long-enough-123456'
 const ID = '0e178b08-6f92-4e27-9834-b94eb7d56992'
@@ -52,4 +52,13 @@ test('garbage never throws and never verifies', () => {
 
 test('a non-uuid id cannot be signed', () => {
   assert.throws(() => signAttendeeToken('not-a-uuid', IN_AN_HOUR, SECRET))
+})
+
+test('the cookie outlives a postponed window but not by more than 30 days', () => {
+  const window = new Date('2026-11-22T21:00:00Z')
+  const token = signAttendeeToken(ID, attendeeCookieExpiry(window), SECRET)
+  // The organiser moves the event a day later: the cookie is still accepted after the old window.
+  assert.equal(verifyAttendeeToken(token, SECRET, Date.parse('2026-11-23T21:00:00Z')), ID)
+  assert.equal(attendeeCookieExpiry(window).toISOString(), '2026-12-22T21:00:00.000Z')
+  assert.equal(verifyAttendeeToken(token, SECRET, Date.parse('2026-12-22T21:00:01Z')), null)
 })
