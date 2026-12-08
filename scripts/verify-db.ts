@@ -717,15 +717,18 @@ check(
     (await isRejected(() => auth`SELECT * FROM register_attendee(${eventC.eventId}::uuid, 'Nope', 'F', '{}'::jsonb, 50)`))
 )
 
-// 0007: joining needs an email, one network can join 30 times an hour, removed people free places.
+// 0007: joining needs an email, one network can join 300 times an hour, removed people free places.
 const register2 = (eventId: string, name: string, letter: string | null, email: string, ip = 'verify-ip', max = 500) => visitor`
   SELECT attendee_id, attendee_tag FROM register_attendee(${eventId}::uuid, ${name}, ${letter}, '{}'::jsonb, ${max}::integer, ${email}, ${ip})`
 check('joining without an email is refused', await isRejected(() => register2(eventC.eventId, 'No Mail', 'F', '')))
 check('joining with a malformed email is refused', await isRejected(() => register2(eventC.eventId, 'Bad Mail', 'F', 'not-an-email')))
 const joined = await register2(eventC.eventId, 'Mail Person', 'F', ' Mail@Example.TEST ')
 check('joining stores the email, trimmed and lower-cased', (await admin`SELECT email FROM event_attendees WHERE id = ${joined[0].attendee_id}`)[0].email === 'mail@example.test')
+// Seeded join records (removed with the event): the 31st join from one venue Wi-Fi now works, the 301st is refused.
 await admin`INSERT INTO join_attempts (event_id, ip_hash) SELECT ${eventC.eventId}, 'verify-busy-ip' FROM generate_series(1, 30)`
-check('one network can join at most 30 times an hour per event', await isRejected(() => register2(eventC.eventId, 'Thirty One', 'F', 'x@example.test', 'verify-busy-ip')))
+check('a venue network can join more than 30 times an hour', !(await isRejected(() => register2(eventC.eventId, 'Thirty One', 'F', 'x@example.test', 'verify-busy-ip'))))
+await admin`INSERT INTO join_attempts (event_id, ip_hash) SELECT ${eventC.eventId}, 'verify-busy-ip' FROM generate_series(1, 269)`
+check('one network can join at most 300 times an hour per event', await isRejected(() => register2(eventC.eventId, 'Three Hundred One', 'F', 'x2@example.test', 'verify-busy-ip')))
 check('another network can still join', !(await isRejected(() => register2(eventC.eventId, 'Other Net', 'F', 'y@example.test', 'verify-calm-ip'))))
 const active = (await admin`SELECT count(*)::int AS n FROM event_attendees WHERE event_id = ${eventC.eventId} AND status <> 'withdrawn'`)[0].n
 check('a full event refuses the next person', await isRejected(() => register2(eventC.eventId, 'Over Cap', 'F', 'z@example.test', 'verify-ip-2', active)))

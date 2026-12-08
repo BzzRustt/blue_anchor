@@ -1462,7 +1462,8 @@ DROP POLICY IF EXISTS user_photos_public ON user_photos;
 CREATE POLICY user_photos_public ON user_photos FOR SELECT TO visitor_user
   USING (EXISTS (SELECT 1 FROM codes c WHERE c.user_id = user_photos.user_id AND c.kind = 'personal' AND c.is_live));
 
--- Self-registration v2: email required, a per-network limit of 30 joins an hour per event, and
+-- Self-registration v2: email required, a per-network limit of 300 joins an hour per event (a venue
+-- shares one Wi-Fi address; the event's capacity is the real bound), and
 -- withdrawn (removed) attendees no longer count against capacity. The 5-argument version above
 -- stays for the older live code until it is released.
 CREATE OR REPLACE FUNCTION public.register_attendee(
@@ -1508,7 +1509,7 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(p_event_id::text, 0));
 
   IF (SELECT count(*) FROM join_attempts j WHERE j.event_id = p_event_id AND j.ip_hash = p_ip_hash
-      AND j.created_at > now() - interval '1 hour') >= 30 THEN
+      AND j.created_at > now() - interval '1 hour') >= 300 THEN
     RAISE EXCEPTION 'rate_limited';
   END IF;
   IF (SELECT count(*) FROM event_attendees a WHERE a.event_id = p_event_id AND a.status <> 'withdrawn') >= p_max_attendees THEN

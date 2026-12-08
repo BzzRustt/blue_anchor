@@ -39,5 +39,5 @@ export class RateLimiter {
 }
 
 export const authLimiter = new RateLimiter(3, 3_600_000)       // 3 failures / IP / hour
-export const submissionLimiter = new RateLimiter(5, 3_600_000) // 5 / IP hash / hour
+export const submissionLimiter = new RateLimiter(30, 3_600_000) // 30 / IP hash / hour: a venue shares one Wi-Fi address
 export const generalLimiter = new RateLimiter(60, 60_000)      // 60 / IP / minute

@@ -54,12 +54,12 @@ export interface MyCard {
 }
 
 /**
- * Sized for a room, not a person: 50 attendees share one venue WiFi address, so the
- * 5-per-hour limit used for private feedback would lock out the event. The plan's
- * attendee cap is the real bound on abuse; this only stops a single address hammering.
- * Counts every attempt, not only successes, so failing requests cannot be free.
+ * Sized for a room, not a person: up to 200 attendees share one venue Wi-Fi address. Every
+ * attempt counts (joins, typos, profile edits, personal-link opens), not only successes, so
+ * failing requests cannot be free; hence twice the database's 300 joins an hour per network.
+ * The plan's attendee cap is the real bound on abuse; this only stops a single address hammering.
  */
-export const joinLimiter = new RateLimiter(200, 3_600_000)
+export const joinLimiter = new RateLimiter(600, 3_600_000)
 
 export async function clientKey(eventId: string): Promise<string> {
   return `${eventId}:${requestIp(await headers())}`

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { RateLimiter } from '@/lib/rate-limiter'
+import { requestIp } from '@/lib/request-ip'
 
 const PROBE_ROUTES = new Set(['/admin', '/dashboard', '/cms', '/wp-admin', '/administrator'])
 const apiRateLimiter = new RateLimiter(60, 60_000)
@@ -9,12 +10,6 @@ const STRIPE_WEBHOOK_PATH = '/api/stripe/webhook'
 const MAX_WEBHOOK_BODY_BYTES = 512 * 1024
 // Workspace forms (signed-in only) carry CSV imports and profile photos; the actions check size again.
 const MAX_WORKSPACE_BODY_BYTES = 6 * 1024 * 1024
-
-function getIP(request: NextRequest): string {
-  return request.headers.get('x-forwarded-for')?.split(',')[0].trim()
-    ?? request.headers.get('x-real-ip')
-    ?? '0.0.0.0'
-}
 
 function withSecurityHeaders(response: NextResponse): NextResponse {
   response.headers.set('X-Frame-Options', 'DENY')
@@ -48,7 +43,7 @@ export function proxy(request: NextRequest) {
 
   // Stripe's deliveries come from a few shared IPs and bursts (retries, bulk refunds) must not 429. The route verifies the signature itself.
   if (pathname.startsWith('/api/') && !isStripeWebhook) {
-    const ip = getIP(request)
+    const ip = requestIp(request.headers)
     if (apiRateLimiter.isLimited(ip)) return new NextResponse(null, { status: 429 })
     apiRateLimiter.increment(ip)
   }
