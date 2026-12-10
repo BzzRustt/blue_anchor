@@ -2,27 +2,27 @@ const phoneHeader = label => `<div class="ui-top">scanme. <span>${label}</span><
 const panel = (label, title, body) => `<div class="ui-pad"><small>${label}</small><h3>${title}</h3>${body}</div>`
 const person = (initials, name, role) => `<div class="ui-person"><b>${initials}</b><span>${name}<small>${role}</small></span></div>`
 const demoButton = label => `<div class="ui-cta">${label}</div>`
-const card = (label, body) => `<div class="ui-card"><small>${label}</small>${body}</div>`
+const capture = (name, description) => `<img class="product-capture" src="/homepage-preview-assets/event-${name}.webp" width="540" height="970" alt="${description}">`
 
 const badge = {
   label: 'Scan a badge', title: 'Open the event in your browser',
-  description: 'The numbered QR badge takes a guest to their event experience.',
-  html: phoneHeader('Design Night') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + card('YOUR EVENT BADGE', '<div class="ui-badge"><b>A024</b><span>Amara Okafor<br><small>Community lead</small></span></div>') + demoButton('Find people'),
+  description: 'Daniel notices F-024 on Amara’s badge and opens the event in his phone browser.',
+  html: document.querySelector('.opening-shot').outerHTML,
 }
 const people = {
   label: 'Find people', title: 'See who’s in the room',
-  description: 'Browse guest cards and find a conversation you’d like to start.',
-  html: phoneHeader('Design Night') + panel('ATTENDEES', 'Find your people', '<p>See what guests are here for.</p>' + person('GR', 'Grace Reid', 'Climate community lead') + person('VC', 'Vik Chen', 'Founder · Better Together') + person('WH', 'Wren Hughes', 'Product lead')),
+  description: 'In the attendee directory, Daniel can look up Amara by name or by the number on her badge.',
+  html: capture('directory', 'ScanMe attendee directory showing Amara Okafor, badge F-024'),
 }
 const intro = {
-  label: 'Say hello', title: 'Make an introduction',
-  description: 'Use the guest’s card to write a personal connection request.',
-  html: phoneHeader('Design Night') + panel('GUEST A018', 'Grace Reid', '<p>Climate community lead</p><div class="ui-field"><b>Looking for</b><br>People building local climate groups</div><div class="ui-bubble">I run a founder meetup nearby. I’d love to compare notes.</div>' + demoButton('Request connection')),
+  label: 'View profile', title: 'Find a reason to say hello',
+  description: 'Amara is building tools for independent businesses and is looking to meet product designers. Daniel designs products for early-stage teams.',
+  html: capture('profile', 'Amara’s event card shows her company, what she does and who she wants to meet'),
 }
 const follow = {
   label: 'Follow up', title: 'Keep the conversation going',
-  description: 'When a guest accepts, you can continue the conversation in event messages.',
-  html: phoneHeader('Messages') + panel('CONNECTION ACCEPTED', 'Grace Reid', '<div class="ui-success">✓</div><div class="ui-bubble">It was lovely to meet you at Design Night.</div><div class="ui-bubble mint">Likewise! Free for coffee next week?</div>'),
+  description: 'After Amara accepts his connection request, Daniel can pick up their conversation in ScanMe messages.',
+  html: capture('chat', 'Daniel and Amara agree to pick up their conversation after the event'),
 }
 const flows = {
   hero: [badge, people, intro, follow],
@@ -30,17 +30,17 @@ const flows = {
     {
       label: 'Set up', title: 'Create the event',
       description: 'Add the event name and venue, then choose the questions that help guests introduce themselves.',
-      html: phoneHeader('Events') + panel('EVENT SETUP', 'Design Night', '<p>Studio 9 · Peckham</p><div class="ui-field">What are you looking for?</div><div class="ui-field">What can you help with?</div>' + demoButton('Preview event')),
+      html: phoneHeader('Events') + panel('EVENT SETUP', 'London Founders Connect', '<p>The Glasshouse · London</p><div class="ui-field">What are you working on?</div><div class="ui-field">Who are you hoping to meet?</div>' + demoButton('Preview event')),
     },
     {
       label: 'Make badges', title: 'Give everyone a badge',
       description: 'Prepare printable QR badges with a number guests can recognise and look up.',
-      html: phoneHeader('Events') + panel('DESIGN NIGHT', 'Numbered badges', '<p>One badge per guest.</p>' + person('01', 'A018', 'Grace Reid') + person('02', 'A024', 'Amara Okafor') + demoButton('Print badges')),
+      html: phoneHeader('Events') + panel('LONDON FOUNDERS CONNECT', 'Numbered badges', '<p>One badge per guest.</p>' + person('F', 'F-024', 'Amara Okafor') + person('D', 'D-025', 'Daniel Reed') + demoButton('Print badges')),
     },
     {
       label: 'Preview', title: 'See what your guests see',
       description: 'Open the event preview and check the guest experience before publishing.',
-      html: phoneHeader('Event preview') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + panel('GUEST INTRODUCTION', 'Tell the room about yourself', '<div class="ui-field">What would you like to get out of today?</div>' + demoButton('Preview guest card')),
+      html: phoneHeader('Event preview') + '<div class="ui-banner"><small>THE GLASSHOUSE · LONDON</small><strong>London Founders Connect</strong></div>' + panel('GUEST INTRODUCTION', 'Tell the room about yourself', '<div class="ui-field">Who are you hoping to meet?</div>' + demoButton('Preview guest card')),
     },
   ],
   guest: [people, intro, follow],
@@ -141,7 +141,7 @@ for (const button of document.querySelectorAll('[data-open]')) {
     opener = button
     modalSteps = flows[button.dataset.open]
     modalIndex = 0
-    dialog.querySelector('#walkthrough-title').textContent = button.dataset.open === 'organiser' ? 'Set up Design Night' : 'Meet someone at Design Night'
+    dialog.querySelector('#walkthrough-title').textContent = button.dataset.open === 'organiser' ? 'Set up London Founders Connect' : 'Meet Amara at London Founders Connect'
     drawModal()
     dialog.showModal()
     refreshTimers()
