@@ -7,8 +7,9 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="A ScanMe homepage preview showing how QR badges help guests meet and follow up.">
   <title>ScanMe | Give your guests a way to break the ice</title>
-  <link rel="stylesheet" href="/homepage-preview-assets/home.css?v=black">
-  <script src="/homepage-preview-assets/home.js?v=black" type="module"></script>
+  <link rel="stylesheet" href="/homepage-preview-assets/home.css?v=walkthrough">
+  <link rel="stylesheet" href="/homepage-preview-assets/walkthrough.css">
+  <script src="/homepage-preview-assets/home.js?v=walkthrough" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -46,48 +47,48 @@
       <p class="shell reveal"><span>You meet someone at an event.</span> <span>You mean to swap details.</span> <span>Then the room moves on.</span> <strong>Give that conversation a way to carry on.</strong></p>
     </section>
     <div class="walkthroughs" id="how">
-      <section class="shell feature" id="events" aria-labelledby="organiser-title">
-        <div class="feature-copy">
-          <p class="eyebrow organiser-label">For organisers</p>
-          <h2 id="organiser-title">Give every guest a badge with a purpose.</h2>
-          <p>Ask guests what they’re looking for and what they can offer. Give everyone a numbered QR badge that opens the event in their browser.</p>
-          <ul><li>Choose the questions guests answer</li><li>Prepare numbered QR badges</li><li>Preview the experience before publishing</li></ul>
-          <button class="try-demo" type="button" data-open="organiser" hidden><span aria-hidden="true">▶</span> Try the organiser demo</button>
-        </div>
-        <div class="feature-stage stage-mint" data-demo="organiser">
-          <div class="stage-decoration" aria-hidden="true"></div>
-          <div class="phone feature-phone" aria-label="Example organiser journey">
-            <div class="device-bar" aria-hidden="true"><span>9:41</span><i></i><span>● ▰</span></div>
-            <div class="phone-screen" data-screen>
-              <div class="ui-top">scanme. <span>Events</span></div><div class="ui-pad"><small>EVENT SETUP</small><h3>London Founders Connect</h3><p>The Glasshouse · London</p><div class="ui-field">What are you working on?</div><div class="ui-field">Who are you hoping to meet?</div><div class="ui-cta">Preview event</div></div>
+      <section class="feature-band" id="events" aria-labelledby="organiser-title" data-demo="organiser">
+        <div class="shell feature">
+          <div class="feature-copy">
+            <p class="eyebrow organiser-label">For organisers</p>
+            <h2 id="organiser-title">Set up an event people can connect at.</h2>
+            <p>Create an event, print the badges, and see what guests will find when they scan.</p>
+            <div class="feature-controls" data-controls hidden>
+              <div class="feature-steps" role="group" aria-label="Organiser steps"></div>
+              <button class="playback" type="button" data-play>Pause demo</button>
+            </div>
+            <a class="button feature-cta" href="/signup?next=%2Fapp%2Fevents%2Fnew">Create an event</a>
+          </div>
+          <div class="showcase" aria-label="Organiser phone preview">
+            <div class="device-window">
+              <div class="showcase-phone">
+                <div class="showcase-status" aria-hidden="true"><span>9:41</span><i></i><span>◢ ▰</span></div>
+                <div class="showcase-screen" data-screen><img src="/homepage-preview-assets/organiser-create.webp" width="440" height="720" alt="ScanMe’s new event screen" loading="lazy"></div>
+              </div>
             </div>
           </div>
-          <div class="demo-controls" data-controls hidden><div class="demo-steps" role="group" aria-label="Organiser journey steps"></div><button class="playback" type="button" data-play>Pause</button></div>
         </div>
       </section>
-      <section class="shell feature feature-reverse" aria-labelledby="guest-title">
-        <div class="feature-copy">
-          <p class="eyebrow guest-label">For guests</p>
-          <h2 id="guest-title">Remember the person behind the badge.</h2>
-          <p>Daniel spots F-024, finds Amara’s profile, and sees she’s looking to meet product designers. That gives him a reason to say hello and a way to follow up.</p>
-          <ul><li>See who’s in the room and why they came</li><li>Save people you’d like to meet</li><li>Request a connection and follow up</li></ul>
-          <button class="try-demo" type="button" data-open="guest" hidden><span aria-hidden="true">▶</span> Try the guest demo</button>
-        </div>
-        <div class="feature-stage stage-peach" data-demo="guest">
-          <div class="stage-decoration" aria-hidden="true"></div>
-          <div class="phone feature-phone" aria-label="Example guest connections">
-            <div class="device-bar" aria-hidden="true"><span>9:41</span><i></i><span>● ▰</span></div>
-            <div class="phone-screen" data-screen>
-              <img class="product-capture" src="/homepage-preview-assets/event-directory.webp" width="540" height="970" loading="lazy" alt="ScanMe attendee directory showing Amara Okafor, badge F-024">
+      <section class="feature-band feature-band-white" id="keepsake" aria-labelledby="personal-title" data-demo="personal">
+        <div class="shell feature feature-reverse">
+          <div class="feature-copy">
+            <p class="eyebrow organiser-label">For you</p>
+            <h2 id="personal-title">One QR. A better way to introduce yourself.</h2>
+            <p>Build a short profile, choose what people see, and share the same QR wherever you go.</p>
+            <div class="feature-controls" data-controls hidden>
+              <div class="feature-steps" role="group" aria-label="Personal QR steps"></div>
+              <button class="playback" type="button" data-play>Pause demo</button>
+            </div>
+            <a class="button feature-cta" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR</a>
+          </div>
+          <div class="showcase showcase-personal" aria-label="Personal QR phone preview">
+            <div class="device-window">
+              <div class="showcase-phone">
+                <div class="showcase-status" aria-hidden="true"><span>9:41</span><i></i><span>◢ ▰</span></div>
+                <div class="showcase-screen" data-screen><img src="/homepage-preview-assets/personal-profile.webp" width="440" height="720" alt="Amara’s example ScanMe personal profile" loading="lazy"></div>
+              </div>
             </div>
           </div>
-          <div class="demo-controls" data-controls hidden><div class="demo-steps" role="group" aria-label="Connection journey steps"></div><button class="playback" type="button" data-play>Pause</button></div>
-        </div>
-      </section>
-      <section class="personal shell" id="keepsake" aria-labelledby="personal-title">
-        <div class="personal-card">
-          <div><p class="eyebrow organiser-label">For you</p><h2 id="personal-title">One QR. Your introduction, wherever you go.</h2><p>Share your profile, your work or a way to get in touch. You choose what people see when they scan.</p><a class="button solid" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR <span aria-hidden="true">↗</span></a></div>
-          <div class="personal-visual" aria-hidden="true"><img src="/homepage-preview-assets/portrait.webp" width="600" height="660" alt="" loading="lazy"><span>Amara Okafor <small>scanme.</small></span></div>
         </div>
       </section>
     </div>
@@ -100,14 +101,5 @@
     </div>
     <div class="shell footer-note"><span>ScanMe</span><span>Homepage prototype · Sample demos</span></div>
   </footer>
-  <dialog id="walkthrough" aria-labelledby="walkthrough-title">
-    <div class="dialog-head"><div><p class="eyebrow organiser-label">Interactive walkthrough</p><h2 id="walkthrough-title"></h2></div><form method="dialog"><button class="close" aria-label="Close walkthrough" autofocus>×</button></form></div>
-    <div class="dialog-body">
-      <div class="dialog-screen" data-screen></div>
-      <div class="dialog-caption"><p class="eyebrow" id="walkthrough-progress"></p><h3 id="walkthrough-step"></h3><p id="walkthrough-copy"></p>
-        <div class="dialog-actions"><button class="button neutral" type="button" data-previous>Back</button><button class="button solid" type="button" data-next>Next</button></div>
-      </div>
-    </div>
-  </dialog>
 </body>
 </html>

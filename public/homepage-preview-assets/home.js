@@ -1,7 +1,3 @@
-const phoneHeader = label => `<div class="ui-top">scanme. <span>${label}</span></div>`
-const panel = (label, title, body) => `<div class="ui-pad"><small>${label}</small><h3>${title}</h3>${body}</div>`
-const person = (initials, name, role) => `<div class="ui-person"><b>${initials}</b><span>${name}<small>${role}</small></span></div>`
-const demoButton = label => `<div class="ui-cta">${label}</div>`
 const capture = (name, description) => `<img class="product-capture" src="/homepage-preview-assets/event-${name}.webp" width="540" height="970" alt="${description}">`
 
 const badge = {
@@ -27,143 +23,134 @@ const follow = {
 const flows = {
   hero: [badge, people, intro, follow],
   organiser: [
-    {
-      label: 'Set up', title: 'Create the event',
-      description: 'Add the event name and venue, then choose the questions that help guests introduce themselves.',
-      html: phoneHeader('Events') + panel('EVENT SETUP', 'London Founders Connect', '<p>The Glasshouse · London</p><div class="ui-field">What are you working on?</div><div class="ui-field">Who are you hoping to meet?</div>' + demoButton('Preview event')),
-    },
-    {
-      label: 'Make badges', title: 'Give everyone a badge',
-      description: 'Prepare printable QR badges with a number guests can recognise and look up.',
-      html: phoneHeader('Events') + panel('LONDON FOUNDERS CONNECT', 'Numbered badges', '<p>One badge per guest.</p>' + person('F', 'F-024', 'Amara Okafor') + person('D', 'D-025', 'Daniel Reed') + demoButton('Print badges')),
-    },
-    {
-      label: 'Preview', title: 'See what your guests see',
-      description: 'Open the event preview and check the guest experience before publishing.',
-      html: phoneHeader('Event preview') + '<div class="ui-banner"><small>THE GLASSHOUSE · LONDON</small><strong>London Founders Connect</strong></div>' + panel('GUEST INTRODUCTION', 'Tell the room about yourself', '<div class="ui-field">Who are you hoping to meet?</div>' + demoButton('Preview guest card')),
-    },
+    { label: 'Create your event', description: 'Add the date, venue and a prompt for introductions.', clip: 'organiser-create' },
+    { label: 'Prepare numbered badges', description: 'Give each guest a QR badge they can recognise and share.', clip: 'organiser-badges' },
+    { label: 'Preview the guest view', description: 'See the attendee directory and check what a scan opens.', clip: 'organiser-directory' },
   ],
-  guest: [people, intro, follow],
+  personal: [
+    { label: 'Build your profile', description: 'Add what you do and who you’d like to meet.', clip: 'personal-profile' },
+    { label: 'Choose a Mode', description: 'Decide whether to share an introduction, your work or a quick question.', clip: 'personal-mode' },
+    { label: 'Share your QR', description: 'Keep the same code and preview what visitors see.', clip: 'personal-share' },
+  ],
 }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const dialog = document.querySelector('#walkthrough')
-const demoByElement = new Map()
+const demos = new Map()
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    const demo = demoByElement.get(entry.target)
+    const demo = demos.get(entry.target)
     demo.inView = entry.isIntersecting && entry.intersectionRatio >= 0.35
-    schedule(demo)
+    syncPlayback(demo)
   }
 }, { threshold: 0.35 })
 
 function draw(demo) {
-  demo.screen.innerHTML = `<div class="screen-change">${demo.steps[demo.index].html}</div>`
-  demo.stepButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === demo.index)))
-  demo.play.textContent = demo.playing ? 'Pause' : 'Play'
-  demo.play.setAttribute('aria-label', `${demo.playing ? 'Pause' : 'Play'} ${demo.name === 'hero' ? 'hero' : demo.name} demo`)
+  const step = demo.steps[demo.index]
+  if (demo.name === 'hero') {
+    demo.screen.innerHTML = `<div class="screen-change">${step.html}</div>`
+  } else {
+    const oldLayer = demo.screen.lastElementChild
+    demo.video?.pause()
+    const layer = document.createElement('div')
+    layer.className = 'clip-layer entering'
+    const video = document.createElement('video')
+    video.src = `/homepage-preview-assets/${step.clip}.mp4`
+    video.poster = `/homepage-preview-assets/${step.clip}.webp`
+    video.preload = 'none'
+    video.muted = true
+    video.playsInline = true
+    video.setAttribute('aria-label', step.label + '. ' + step.description)
+    video.addEventListener('ended', () => {
+      if (demo.video === video && demo.playing && demo.inView && !document.hidden) advance(demo)
+    })
+    layer.append(video)
+    demo.screen.append(layer)
+    demo.video = video
+    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.remove('entering')))
+    if (oldLayer) setTimeout(() => oldLayer.remove(), 440)
+  }
+  demo.buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === demo.index)))
+  updatePlayLabel(demo)
 }
 
-function schedule(demo) {
+function updatePlayLabel(demo) {
+  demo.play.textContent = demo.playing ? 'Pause demo' : 'Play demo'
+  demo.play.setAttribute('aria-label', `${demo.playing ? 'Pause' : 'Play'} ${demo.name} demo`)
+}
+
+function advance(demo) {
+  demo.index = (demo.index + 1) % demo.steps.length
+  draw(demo)
+  syncPlayback(demo)
+}
+
+function syncPlayback(demo) {
+  const shouldPlay = demo.playing && demo.inView && !document.hidden
   clearTimeout(demo.timer)
-  if (!demo.playing || !demo.inView || document.hidden || dialog.open) return
-  demo.timer = setTimeout(() => {
-    demo.index = (demo.index + 1) % demo.steps.length
-    draw(demo)
-    schedule(demo)
-  }, demo.name === 'hero' ? 2800 : 3200)
+  if (demo.video) {
+    if (shouldPlay) {
+      demo.video.loop = demo.manual
+      const video = demo.video
+      video.play().catch(error => {
+        if (demo.video !== video || error.name === 'AbortError') return
+        demo.playing = false
+        updatePlayLabel(demo)
+      })
+    } else {
+      demo.video.pause()
+    }
+  } else if (shouldPlay) {
+    demo.timer = setTimeout(() => advance(demo), 2800)
+  }
 }
 
 for (const element of document.querySelectorAll('[data-demo]')) {
   const name = element.dataset.demo
   const demo = {
-    name, steps: flows[name], index: 0, timer: undefined, playing: !reduced.matches, inView: false,
-    play: element.querySelector('[data-play]'), screen: element.querySelector('[data-screen]'), stepButtons: [],
+    name, steps: flows[name], index: 0, playing: !reduced.matches, manual: false, inView: false,
+    screen: element.querySelector('[data-screen]'), play: element.querySelector('[data-play]'), buttons: [],
   }
-  const controls = element.querySelector('.demo-steps')
-  demo.stepButtons = demo.steps.map((step, index) => {
+  const group = element.querySelector('.demo-steps, .feature-steps')
+  demo.buttons = demo.steps.map((step, index) => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = step.label
+    if (name === 'hero') {
+      button.textContent = step.label
+    } else {
+      button.className = 'feature-step'
+      button.innerHTML = `<span class="step-number" aria-hidden="true">${index + 1}</span><span><strong>${step.label}</strong><small>${step.description}</small></span>`
+    }
     button.addEventListener('click', () => {
       demo.index = index
-      demo.playing = false
+      demo.manual = name !== 'hero'
+      demo.playing = demo.manual && !reduced.matches
       draw(demo)
-      schedule(demo)
+      syncPlayback(demo)
     })
-    controls.append(button)
+    group.append(button)
     return button
   })
   demo.play.addEventListener('click', () => {
     demo.playing = !demo.playing
-    draw(demo)
-    schedule(demo)
+    if (demo.playing) demo.manual = false
+    updatePlayLabel(demo)
+    syncPlayback(demo)
   })
   draw(demo)
   element.querySelector('[data-controls]').hidden = false
-  demoByElement.set(element, demo)
-  observer.observe(element)
+  const observed = element.querySelector('.showcase') || element
+  demos.set(observed, demo)
+  observer.observe(observed)
 }
 
-const refreshTimers = () => demoByElement.forEach(schedule)
-document.addEventListener('visibilitychange', refreshTimers)
+document.addEventListener('visibilitychange', () => demos.forEach(syncPlayback))
 reduced.addEventListener('change', event => {
   if (!event.matches) return
-  for (const demo of demoByElement.values()) {
+  for (const demo of demos.values()) {
     demo.playing = false
-    draw(demo)
-    schedule(demo)
+    updatePlayLabel(demo)
+    syncPlayback(demo)
   }
-})
-
-const previous = dialog.querySelector('[data-previous]')
-const next = dialog.querySelector('[data-next]')
-const modalScreen = dialog.querySelector('[data-screen]')
-const modalStep = dialog.querySelector('#walkthrough-step')
-let modalSteps = []
-let modalIndex = 0
-let opener
-
-function drawModal() {
-  const step = modalSteps[modalIndex]
-  modalScreen.innerHTML = step.html
-  dialog.querySelector('#walkthrough-progress').textContent = `Step ${modalIndex + 1} of ${modalSteps.length}`
-  modalStep.textContent = step.title
-  dialog.querySelector('#walkthrough-copy').textContent = step.description
-  previous.disabled = modalIndex === 0
-  next.textContent = modalIndex === modalSteps.length - 1 ? 'Done' : 'Next'
-}
-
-modalStep.tabIndex = -1
-for (const button of document.querySelectorAll('[data-open]')) {
-  button.hidden = false
-  button.addEventListener('click', () => {
-    opener = button
-    modalSteps = flows[button.dataset.open]
-    modalIndex = 0
-    dialog.querySelector('#walkthrough-title').textContent = button.dataset.open === 'organiser' ? 'Set up London Founders Connect' : 'Meet Amara at London Founders Connect'
-    drawModal()
-    dialog.showModal()
-    refreshTimers()
-  })
-}
-previous.addEventListener('click', () => {
-  modalIndex--
-  drawModal()
-  modalStep.focus({ preventScroll: true })
-})
-next.addEventListener('click', () => {
-  if (modalIndex === modalSteps.length - 1) {
-    dialog.close()
-    return
-  }
-  modalIndex++
-  drawModal()
-  modalStep.focus({ preventScroll: true })
-})
-dialog.addEventListener('close', () => {
-  opener?.focus({ preventScroll: true })
-  refreshTimers()
 })
 
 const reveal = document.querySelector('.reveal')
