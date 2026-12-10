@@ -6,7 +6,7 @@ from io import BytesIO
 from pathlib import Path
 
 from imageio_ffmpeg import get_ffmpeg_exe
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,7 +165,55 @@ def render(name, make):
             raise RuntimeError(f'Could not encode {name}')
 
 
+def render_hero():
+    opening = ImageOps.fit(Image.open(OUT / 'gathering.webp').convert('RGB'), SIZE, centering=(.6, .5))
+    opening = ImageEnhance.Brightness(opening).enhance(.77)
+    shadow = Image.new('RGBA', SIZE)
+    shadow_draw = ImageDraw.Draw(shadow)
+    for y in range(310, SIZE[1]):
+        opacity = round(250 * ((y - 310) / 410) ** .72)
+        shadow_draw.line((0, y, 440, y), fill=(7, 10, 8, opacity))
+    opening = Image.alpha_composite(opening.convert('RGBA'), shadow).convert('RGB')
+
+    def title_frame(lift):
+        frame = opening.copy()
+        draw = ImageDraw.Draw(frame)
+        label(draw, (27, 470 + lift), 'THE GLASSHOUSE · LONDON', 15, True, '#e9ede6')
+        label(draw, (25, 501 + lift), 'London Founders', 40, True, 'white')
+        label(draw, (25, 548 + lift), 'Connect', 40, True, 'white')
+        box(draw, (25, 615 + lift, 414, 681 + lift), '#242926', '#414742')
+        label(draw, (44, 631 + lift), 'F-024', 25, True, '#dfedc1')
+        label(draw, (146, 634 + lift), 'Amara Okafor', 20, True, 'white')
+        return frame
+
+    title_frame(0).save(OUT / 'hero-screen.webp', quality=86)
+    captures = [ImageOps.fit(Image.open(OUT / f'event-{key}.webp').convert('RGB'), SIZE, centering=(.5, .18))
+                for key in ('directory', 'profile', 'chat')]
+    command = [get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pixel_format', 'rgb24',
+               '-video_size', '440x720', '-framerate', str(FPS), '-i', '-', '-an', '-c:v', 'libx264',
+               '-preset', 'fast', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / 'hero-screen.mp4')]
+    hold = 66
+    fade = 13
+    with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
+        for shot in range(4):
+            for tick in range(hold):
+                current = title_frame(round(14 * max(0, 1 - tick / 24) ** 2)) if shot == 0 else captures[shot - 1]
+                if tick >= hold - fade:
+                    following = captures[shot] if shot < 3 else title_frame(14)
+                    progress = (tick - (hold - fade)) / (fade - 1)
+                    current = Image.blend(current, following, (1 - math.cos(math.pi * progress)) / 2)
+                encoder.stdin.write(current.tobytes())
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError('Could not encode hero screen')
+
+
 if __name__ == '__main__':
-    for clip in (create, badges, directory, profile, mode, share):
-        prefix = 'organiser' if clip in (create, badges, directory) else 'personal'
-        render(f'{prefix}-{clip.__name__}', clip)
+    import sys
+
+    if '--hero' in sys.argv:
+        render_hero()
+    else:
+        for clip in (create, badges, directory, profile, mode, share):
+            prefix = 'organiser' if clip in (create, badges, directory) else 'personal'
+            render(f'{prefix}-{clip.__name__}', clip)

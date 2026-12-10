@@ -1,105 +1,167 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="A ScanMe homepage preview showing how QR badges help guests meet and follow up.">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="See how ScanMe helps people meet and stay in touch at in-person events.">
   <title>ScanMe | Give your guests a way to break the ice</title>
-  <link rel="stylesheet" href="/homepage-preview-assets/home.css?v=walkthrough">
-  <link rel="stylesheet" href="/homepage-preview-assets/walkthrough.css">
-  <script src="/homepage-preview-assets/home.js?v=walkthrough" type="module"></script>
+  <script>
+    try {
+      if (localStorage.getItem('scanme-preview-theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch {}
+  </script>
+  <link rel="preload" as="image" href="/homepage-preview-assets/hero-screen.webp">
+  <link rel="stylesheet" href="/homepage-preview-assets/home.css?v=matte">
+  <script src="/homepage-preview-assets/home.js?v=matte" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="header">
     <div class="shell topbar">
       <a class="brand" href="/homepage-preview" aria-label="ScanMe preview home"><span class="brand-mark" aria-hidden="true"><i></i></span>scanme<span class="brand-dot">.</span></a>
-      <nav aria-label="Main navigation"><a href="/plans">Plans</a><a href="/login">Log in</a><a class="nav-action" href="/signup">Sign up</a></nav>
+      <nav aria-label="Main navigation">
+        <a href="/plans">Plans</a>
+        <a href="/login">Log in</a>
+        <a class="nav-action" href="/signup">Sign up</a>
+        <button class="theme-toggle" type="button" aria-label="Switch to light theme" data-theme-toggle hidden>
+          <span class="theme-icon" aria-hidden="true">☀</span><span class="theme-name" aria-hidden="true">Light</span>
+        </button>
+      </nav>
     </div>
   </header>
   <main id="main">
-    <section class="hero dark" aria-labelledby="hero-title">
-      <div class="waves" aria-hidden="true"></div>
-      <div class="shell hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow hero-kicker">QR badges for in-person events</p>
-          <h1 id="hero-title">Give your guests a way to break the ice.</h1>
-          <p class="hero-lead">At your next meetup, give each guest a badge they can scan to see who’s in the room, what they’re there for, and how to follow up.</p>
-          <div class="actions"><a class="button primary" href="/signup?next=%2Fapp%2Fevents%2Fnew">Create an event</a><a class="button outline" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR</a></div>
-        </div>
-        <div class="hero-stage" data-demo="hero">
-          <div class="phone hero-phone" aria-label="London Founders Connect guest journey">
-            <div class="device-bar" aria-hidden="true"><span>9:41</span><i></i><span>● ▰</span></div>
-            <div class="phone-screen" data-screen>
-              <div class="opening-shot"><img src="/homepage-preview-assets/gathering.webp" alt="" width="900" height="700" fetchpriority="high"><div class="opening-copy"><small>THE GLASSHOUSE, LONDON</small><strong>London Founders Connect</strong><div class="opening-badge"><b>F-024</b><span>Amara Okafor<br><small>Nexa Studio · Founder</small></span></div></div></div>
-            </div>
-          </div>
-          <div class="demo-controls" data-controls hidden>
-            <div class="demo-steps" role="group" aria-label="Guest journey steps"></div>
-            <button class="playback" type="button" data-play>Pause</button>
-          </div>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">QR badges for in-person events</p>
+        <h1 id="hero-title">Give your guests a way to break the ice.</h1>
+        <p class="hero-lead">Give guests a badge they can scan to see who’s in the room, find someone to talk to, and follow up after the event.</p>
+        <div class="actions">
+          <a class="button primary" href="/signup?next=%2Fapp%2Fevents%2Fnew">Create an event</a>
+          <a class="button secondary" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR</a>
         </div>
       </div>
-    </section>
-    <section class="statement dark" aria-label="Why ScanMe">
-      <p class="shell reveal"><span>You meet someone at an event.</span> <span>You mean to swap details.</span> <span>Then the room moves on.</span> <strong>Give that conversation a way to carry on.</strong></p>
-    </section>
-    <div class="walkthroughs" id="how">
-      <section class="feature-band" id="events" aria-labelledby="organiser-title" data-demo="organiser">
-        <div class="shell feature">
-          <div class="feature-copy">
-            <p class="eyebrow organiser-label">For organisers</p>
-            <h2 id="organiser-title">Set up an event people can connect at.</h2>
-            <p>Create an event, print the badges, and see what guests will find when they scan.</p>
-            <div class="feature-controls" data-controls hidden>
-              <div class="feature-steps" role="group" aria-label="Organiser steps"></div>
-              <button class="playback" type="button" data-play>Pause demo</button>
+      <div class="hero-stage">
+        <div class="hero-device">
+          <div class="phone phone--hero">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/hero-screen.webp" src="/homepage-preview-assets/hero-screen.mp4" aria-label="A guest at London Founders Connect opens the event directory, views a profile, and follows up"></video>
             </div>
-            <a class="button feature-cta" href="/signup?next=%2Fapp%2Fevents%2Fnew">Create an event</a>
-          </div>
-          <div class="showcase" aria-label="Organiser phone preview">
-            <div class="device-window">
-              <div class="showcase-phone">
-                <div class="showcase-status" aria-hidden="true"><span>9:41</span><i></i><span>◢ ▰</span></div>
-                <div class="showcase-screen" data-screen><img src="/homepage-preview-assets/organiser-create.webp" width="440" height="720" alt="ScanMe’s new event screen" loading="lazy"></div>
-              </div>
-            </div>
-          </div>
         </div>
+        <button class="motion-toggle" type="button" aria-label="Pause animations" title="Pause animations" data-motion-toggle hidden><span aria-hidden="true"></span></button>
+      </div>
+    </section>
+    <section class="statement" aria-label="Why ScanMe">
+      <p class="reveal"><span>You meet someone at an event.</span> <span>You mean to swap details.</span> <span>Then the room moves on.</span> <strong>Give that conversation a way to carry on.</strong></p>
+    </section>
+    <div class="shell walkthroughs" id="how">
+      <section class="walkthrough" id="events" aria-labelledby="organiser-title">
+        <header class="walkthrough-heading">
+          <p class="eyebrow">For organisers</p>
+          <h2 id="organiser-title">Set up an event people can connect at.</h2>
+          <p>Give guests a simple way to find each other and keep in touch.</p>
+        </header>
+        <ol class="story-list">
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 1</p>
+              <h3>Create your event</h3>
+              <p>Add the event details and decide what guests can share in the directory.</p>
+            </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/organiser-create.webp" src="/homepage-preview-assets/organiser-create.mp4" aria-label="Adding the details for London Founders Connect"></video>
+            </div>
+            </div>
+          </li>
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 2</p>
+              <h3>Print and hand out badges</h3>
+              <p>Give each guest a numbered QR badge they can scan when they arrive.</p>
+            </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/organiser-badges.webp" src="/homepage-preview-assets/organiser-badges.mp4" aria-label="Preparing numbered ScanMe QR badges"></video>
+            </div>
+            </div>
+          </li>
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 3</p>
+              <h3>Let guests find each other</h3>
+              <p>Guests can open the event directory, see who’s there, and decide who to say hello to.</p>
+            </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/organiser-directory.webp" src="/homepage-preview-assets/organiser-directory.mp4" aria-label="Looking through the guest directory"></video>
+            </div>
+            </div>
+          </li>
+        </ol>
+        <div class="walkthrough-action"><a class="button primary" href="/signup?next=%2Fapp%2Fevents%2Fnew">Create an event</a></div>
       </section>
-      <section class="feature-band feature-band-white" id="keepsake" aria-labelledby="personal-title" data-demo="personal">
-        <div class="shell feature feature-reverse">
-          <div class="feature-copy">
-            <p class="eyebrow organiser-label">For you</p>
-            <h2 id="personal-title">One QR. A better way to introduce yourself.</h2>
-            <p>Build a short profile, choose what people see, and share the same QR wherever you go.</p>
-            <div class="feature-controls" data-controls hidden>
-              <div class="feature-steps" role="group" aria-label="Personal QR steps"></div>
-              <button class="playback" type="button" data-play>Pause demo</button>
+      <section class="walkthrough" id="keepsake" aria-labelledby="personal-title">
+        <header class="walkthrough-heading">
+          <p class="eyebrow">For you</p>
+          <h2 id="personal-title">One QR for every introduction.</h2>
+          <p>Make a profile once and share the same QR wherever you meet people.</p>
+        </header>
+        <ol class="story-list">
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 1</p>
+              <h3>Give people a way to reach you</h3>
+              <p>Add your name, a short introduction and the links you want to share.</p>
             </div>
-            <a class="button feature-cta" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR</a>
-          </div>
-          <div class="showcase showcase-personal" aria-label="Personal QR phone preview">
-            <div class="device-window">
-              <div class="showcase-phone">
-                <div class="showcase-status" aria-hidden="true"><span>9:41</span><i></i><span>◢ ▰</span></div>
-                <div class="showcase-screen" data-screen><img src="/homepage-preview-assets/personal-profile.webp" width="440" height="720" alt="Amara’s example ScanMe personal profile" loading="lazy"></div>
-              </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/personal-profile.webp" src="/homepage-preview-assets/personal-profile.mp4" aria-label="Editing the details on a personal ScanMe profile"></video>
             </div>
-          </div>
-        </div>
+            </div>
+          </li>
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 2</p>
+              <h3>Choose what people see</h3>
+              <p>Use the profile view that fits the introduction, whether you’re meeting a friend or a new contact.</p>
+            </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/personal-mode.webp" src="/homepage-preview-assets/personal-mode.mp4" aria-label="Switching between personal profile views"></video>
+            </div>
+            </div>
+          </li>
+          <li class="story-card">
+            <div class="story-copy">
+              <p class="story-step">Step 3</p>
+              <h3>Share your personal QR</h3>
+              <p>Open your QR on your phone when you meet someone so they can scan and see your profile.</p>
+            </div>
+            <div class="story-media">
+              <div class="phone">
+              <div class="phone-status" aria-hidden="true"><span>9:41</span><span class="phone-island"></span><span class="phone-signals"><i></i><i></i></span></div>
+              <video muted playsinline loop preload="none" width="440" height="720" poster="/homepage-preview-assets/personal-share.webp" src="/homepage-preview-assets/personal-share.mp4" aria-label="Opening a personal ScanMe QR code"></video>
+            </div>
+            </div>
+          </li>
+        </ol>
+        <div class="walkthrough-action"><a class="button primary" href="/signup?next=%2Fapp%2Fprofile">Get your personal QR</a></div>
       </section>
     </div>
   </main>
-  <footer class="dark footer">
+  <footer class="footer">
     <div class="shell footer-grid">
       <div><a class="brand" href="/homepage-preview" aria-label="ScanMe preview home"><span class="brand-mark" aria-hidden="true"><i></i></span>scanme<span class="brand-dot">.</span></a><p>Numbered tags for your event. A permanent QR for you.</p></div>
       <nav aria-label="Explore"><a href="/plans">Plans</a><a href="/how-it-works">How it works</a><a href="mailto:hello@scanme.app">Contact</a></nav>
       <nav aria-label="Policies"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a><a href="/dpa">Organiser data agreement</a></nav>
     </div>
-    <div class="shell footer-note"><span>ScanMe</span><span>Homepage prototype · Sample demos</span></div>
   </footer>
 </body>
 </html>
