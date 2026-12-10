@@ -1,4 +1,4 @@
-const top = label => `<div class="ui-top">scanme. <span>${label}</span></div>`
+const phoneHeader = label => `<div class="ui-top">scanme. <span>${label}</span></div>`
 const panel = (label, title, body) => `<div class="ui-pad"><small>${label}</small><h3>${title}</h3>${body}</div>`
 const person = (initials, name, role) => `<div class="ui-person"><b>${initials}</b><span>${name}<small>${role}</small></span></div>`
 const demoButton = label => `<div class="ui-cta">${label}</div>`
@@ -7,22 +7,22 @@ const card = (label, body) => `<div class="ui-card"><small>${label}</small>${bod
 const badge = {
   label: 'Scan a badge', title: 'Open the event in your browser',
   description: 'The numbered QR badge takes a guest to their event experience.',
-  html: top('Design Night') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + card('YOUR EVENT BADGE', '<div class="ui-badge"><b>A024</b><span>Amara Okafor<br><small>Community lead</small></span></div>') + demoButton('Find people'),
+  html: phoneHeader('Design Night') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + card('YOUR EVENT BADGE', '<div class="ui-badge"><b>A024</b><span>Amara Okafor<br><small>Community lead</small></span></div>') + demoButton('Find people'),
 }
 const people = {
   label: 'Find people', title: 'See who’s in the room',
   description: 'Browse guest cards and find a conversation you’d like to start.',
-  html: top('Design Night') + panel('ATTENDEES', 'Find your people', '<p>See what guests are here for.</p>' + person('GR', 'Grace Reid', 'Climate community lead') + person('VC', 'Vik Chen', 'Founder · Better Together') + person('WH', 'Wren Hughes', 'Product lead')),
+  html: phoneHeader('Design Night') + panel('ATTENDEES', 'Find your people', '<p>See what guests are here for.</p>' + person('GR', 'Grace Reid', 'Climate community lead') + person('VC', 'Vik Chen', 'Founder · Better Together') + person('WH', 'Wren Hughes', 'Product lead')),
 }
 const intro = {
   label: 'Say hello', title: 'Make an introduction',
   description: 'Use the guest’s card to write a personal connection request.',
-  html: top('Design Night') + panel('GUEST A018', 'Grace Reid', '<p>Climate community lead</p><div class="ui-field"><b>Looking for</b><br>People building local climate groups</div><div class="ui-bubble">I run a founder meetup nearby. I’d love to compare notes.</div>' + demoButton('Request connection')),
+  html: phoneHeader('Design Night') + panel('GUEST A018', 'Grace Reid', '<p>Climate community lead</p><div class="ui-field"><b>Looking for</b><br>People building local climate groups</div><div class="ui-bubble">I run a founder meetup nearby. I’d love to compare notes.</div>' + demoButton('Request connection')),
 }
 const follow = {
   label: 'Follow up', title: 'Keep the conversation going',
   description: 'When a guest accepts, you can continue the conversation in event messages.',
-  html: top('Messages') + panel('CONNECTION ACCEPTED', 'Grace Reid', '<div class="ui-success">✓</div><div class="ui-bubble">It was lovely to meet you at Design Night.</div><div class="ui-bubble mint">Likewise! Free for coffee next week?</div>'),
+  html: phoneHeader('Messages') + panel('CONNECTION ACCEPTED', 'Grace Reid', '<div class="ui-success">✓</div><div class="ui-bubble">It was lovely to meet you at Design Night.</div><div class="ui-bubble mint">Likewise! Free for coffee next week?</div>'),
 }
 const flows = {
   hero: [badge, people, intro, follow],
@@ -30,17 +30,17 @@ const flows = {
     {
       label: 'Set up', title: 'Create the event',
       description: 'Add the event name and venue, then choose the questions that help guests introduce themselves.',
-      html: top('Events') + panel('EVENT SETUP', 'Design Night', '<p>Studio 9 · Peckham</p><div class="ui-field">What are you looking for?</div><div class="ui-field">What can you help with?</div>' + demoButton('Preview event')),
+      html: phoneHeader('Events') + panel('EVENT SETUP', 'Design Night', '<p>Studio 9 · Peckham</p><div class="ui-field">What are you looking for?</div><div class="ui-field">What can you help with?</div>' + demoButton('Preview event')),
     },
     {
       label: 'Make badges', title: 'Give everyone a badge',
       description: 'Prepare printable QR badges with a number guests can recognise and look up.',
-      html: top('Events') + panel('DESIGN NIGHT', 'Numbered badges', '<p>One badge per guest.</p>' + person('01', 'A018', 'Grace Reid') + person('02', 'A024', 'Amara Okafor') + demoButton('Print badges')),
+      html: phoneHeader('Events') + panel('DESIGN NIGHT', 'Numbered badges', '<p>One badge per guest.</p>' + person('01', 'A018', 'Grace Reid') + person('02', 'A024', 'Amara Okafor') + demoButton('Print badges')),
     },
     {
       label: 'Preview', title: 'See what your guests see',
       description: 'Open the event preview and check the guest experience before publishing.',
-      html: top('Event preview') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + panel('GUEST INTRODUCTION', 'Tell the room about yourself', '<div class="ui-field">What would you like to get out of today?</div>' + demoButton('Preview guest card')),
+      html: phoneHeader('Event preview') + '<div class="ui-banner"><small>STUDIO 9 · LONDON</small><strong>Design<br>Night<span>.</span></strong></div>' + panel('GUEST INTRODUCTION', 'Tell the room about yourself', '<div class="ui-field">What would you like to get out of today?</div>' + demoButton('Preview guest card')),
     },
   ],
   guest: [people, intro, follow],
